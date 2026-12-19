@@ -1,0 +1,9 @@
+.DS_Store
+.env*
+*.log
+*.json
+!manifest.json
+node_modules/
+*.zip
+test-results/
+

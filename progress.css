@@ -1,0 +1,69 @@
+.pg-layout,.pg-main,.pg-side {display:grid;align-items:start;gap:20px;min-width:0}
+.pg-layout {grid-template-columns:minmax(0,1.58fr) minmax(312px,1fr);font-variant-numeric:tabular-nums}
+.pg-layout .pg-box {padding:22px;min-width:0;border-radius:18px}
+.pg-layout .week .linkbtn {display:none}
+.pg-layout .pg-head,.pg-focus {display:flex;justify-content:space-between;align-items:center;gap:12px}
+.pg-head {min-height:32px;margin-bottom:12px}
+.pg-layout .pg-head h2,.pg-review h2 {margin:0;line-height:1.35;overflow-wrap:anywhere}
+.pg-caption,.pg-note,.pg-grow span,.pg-time span,.pg-entry p,.pg-set>span {color:#576d64;font-size:14px;line-height:1.6}
+.pg-caption,.pg-entry p {margin:6px 0}
+.pg-note {margin:14px 0 0}
+.pg-blank {text-align:center;padding:26px 8px 30px}
+.pg-symbol,.pg-icon {display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;background:#e5f3ea;color:#11684f}
+.pg-symbol {width:56px;height:56px;border-radius:50%;margin-bottom:16px}
+.pg-blank h3 {font-size:18px;margin:0}
+.pg-blank p {margin:8px auto 20px;max-width:320px;font-size:15px;line-height:1.65;color:#576d64}
+.pg-blank .primary {margin:0 auto}
+.pg-icon {width:42px;height:42px;border-radius:14px}
+button.pg-line {display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;border-radius:0;gap:12px;padding:15px 0;margin:0;min-height:50px;font-weight:400;background:transparent;color:#10382d}
+.pg-line+.pg-line,.pg-entry+.pg-entry,.pg-set+.pg-set {border-top:1px solid #e6ede8}
+.pg-line>svg {flex-shrink:0;color:#698177}
+.pg-grow {flex:1;min-width:0;overflow-wrap:anywhere}
+.pg-grow b,.pg-grow span,.pg-time span {display:block}
+.pg-time {font-weight:550;font-size:14px;text-align:right;white-space:nowrap}
+.pg-time span {font-weight:400}
+.pg-set,.pg-entry {padding:12px 0}
+.pg-set {display:grid;grid-template-columns:minmax(90px,31%) minmax(0,1fr);gap:10px;font-size:15px;line-height:1.55}
+.pg-set b {font-weight:550;text-align:right;overflow-wrap:anywhere}
+.pg-focus {color:#15634f}
+.pg-review .pg-entry p {margin-bottom:0;overflow-wrap:anywhere}
+.pg-summary,.pg-cardio {display:flex;gap:8px;align-items:center;margin:14px 0 0;padding:14px;border-radius:12px;background:#ebf6ec;color:#13533d;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+.pg-summary svg,.pg-cardio svg {flex-shrink:0}
+.pg-muscles {display:grid;gap:12px;margin:16px 0}
+.pg-bar {display:grid;gap:12px;grid-template-columns:3em 1fr max-content;align-items:center;font-size:14px}
+.pg-bar>span:nth-child(2) {height:8px;border-radius:8px;overflow:hidden;background:#e6eeea}
+.pg-bar i {display:block;background:#177657;height:100%;border-radius:8px}
+.pg-bar b {font-weight:550;text-align:right;min-width:3em}
+.pg-seg {width:100%;display:flex}
+.pg-seg button {flex:1}
+.pg-reading {display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin:15px 0 8px}
+.pg-reading strong {font-size:28px;letter-spacing:-.8px;line-height:1.18}
+.pg-reading small,.pg-reading>span {font-size:14px;font-weight:500;letter-spacing:0;color:#576d64}
+.pg-trend {margin:14px 0 8px}
+.pg-trend svg {display:block;width:100%;height:auto}
+.pg-trend>div {flex-wrap:wrap;gap:4px;font-size:13px}
+.pg-form label {display:grid;gap:8px;min-width:0;margin:16px 0 4px;font-size:15px}
+.pg-form label input {display:block;box-sizing:border-box;font:inherit;font-size:16px;min-height:46px;color:#10382d;width:100%;min-width:0;max-width:100%;padding:10px 12px;border:1px solid #d6e1d9;border-radius:12px;background:#fff}
+.pg-form label input[type=date] {appearance:none;-webkit-appearance:none;text-align:left}
+.pg-form label input::-webkit-date-and-time-value {text-align:left}
+.pg-error {color:#a3362d;font-size:14px;line-height:1.5;margin:12px 0}
+.pg-error:empty {display:none}
+.pg-review .full,.pg-form .full {margin-top:12px}
+@media (max-width:800px){
+ .pg-layout {grid-template-columns:minmax(0,1fr);gap:14px}
+ .pg-main,.pg-side {display:contents}
+ .pg-layout .week {grid-row:1}
+ .pg-layout .pg-box {padding:18px}
+ .pg-blank {padding:16px 6px 20px}
+ .pg-line.pg-history {gap:8px}
+ .pg-history .pg-icon {width:36px;height:36px;border-radius:11px}
+ .pg-history .pg-grow b {font-size:15px}
+ .pg-history .pg-grow span,.pg-history .pg-time span {font-size:13px}
+}
+@media (max-width:399px){
+ .pg-history .pg-icon {display:none}
+ .pg-layout .pg-box {padding:16px}
+ .pg-set {grid-template-columns:1fr;gap:3px}
+ .pg-set b {text-align:left}
+}
+

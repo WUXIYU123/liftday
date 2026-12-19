@@ -1,0 +1,117 @@
+
+function library(){
+  const lib=screen==='moves',arr=lib?MOVES:KNOWLEDGE;
+  const tags=['全部','已收藏',...new Set(arr.map(m=>lib?m.muscle:m.category))];
+  app.innerHTML=heading(lib?'动作库':'知识库',`<span class="muted">${lib?arr.length+' 个动作':arr.length+' 篇问答'}</span>`)+
+    `<div class="search">${ic('search')}<input type="search" id="query" aria-label="搜索" placeholder="${lib?'搜索动作、器械、肌群或英文名':'搜索训练、营养与恢复问题'}" value="${esc(query)}"></div>
+    <div class="filters">${tags.map(t=>btn('filter:'+t,t,'pill',`aria-pressed="${t===filter}"`)).join('')}</div>
+    <div id="results" class="cards ${lib?'movement':''}"></div>`;
+  updateResults()
+}
+function updateResults(){
+  const lib=screen==='moves',arr=lib?MOVES:KNOWLEDGE;
+  const found=arr.filter(x=>(filter==='全部'||filter==='已收藏'&&isFav(x.id)||filter===(lib?x.muscle:x.category))&&(lib?[x.name,x.en,x.equipment,x.muscle,x.cue]:[x.title,x.answer,x.detail,x.source,x.category]).join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+  $('#results').innerHTML=found.map(x=>`<div class="panel item">${fav(x.id)}${lib?btn('detail:'+x.id,`<div class="picture">${pose(x.id,1)}</div><div class="cardbody"><span class="eyebrow">${x.muscle} · ${x.level}</span><h3>${x.name}</h3><span class="muted">${x.equipment}${db.skills[x.id]?' · '+esc(db.skills[x.id]):''}</span></div>`,'movecard'):btn('read:'+x.id,`<span class="eyebrow">${x.category}</span><h3>${esc(x.title)}</h3><p class="clamp">${esc(x.answer)}</p><span class="by">${ic('badge-check',16)} ${esc(x.source)}</span>`,'textcard')}</div>`).join('')||`<div class="empty">${ic('search',30)}<p>${filter==='已收藏'&&!query?'点书签即可收藏到这里。':'没有找到相关内容，试试其他关键词。'}</p>${btn('clear','查看全部','linkbtn')}</div>`;
+}
+function article(id){
+  const k=pick(id);if(!k)return;
+  modal(k.category,`<article><div class="split"><h2>${esc(k.title)}</h2>${fav(id)}</div><div class="answer">${esc(k.answer)}</div><h3>训练中怎么用</h3><p>${esc(k.detail)}</p><div class="rule"></div><h3>参考资料</h3>${link(k)}<span class="muted">核对日期 ${k.date}</span></article>`)
+}
+function instruction(m){
+  return `<div class="diagrams">${[0,1].map(n=>`<figure>${pose(m.id,n)}<figcaption>${m.id==='plank'?'保持姿势':n?'姿势二':'姿势一'}</figcaption></figure>`).slice(0,m.id==='plank'?1:2).join('')}</div>`
+}
+function detail(id){
+  const m=move(id);inspectId=id;
+  modal(m.name,`<div class="split"><div><div class="eyebrow">${esc(m.en)}</div><p class="muted">${m.muscle} · ${m.equipment} · ${m.level}</p></div>${fav(id)}</div>${instruction(m)}
+  <div class="caption">动作示意，具体机型请以现场铭牌和厂家说明为准。</div>
+  <div class="answer">${esc(m.cue)}</div>
+  <article><h3>准备与调节</h3><p>${esc(m.setup)}</p><h3>动作分解</h3>
+  <ol>${m.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol><h3>常见错误与改正</h3><p>${esc(m.mistake)}</p>
+  ${link(m)}</article><div class="rule"></div>
+  <h3>我的器械与设置</h3><p class="muted">记录这台器械的编号、座椅档位或个人提示。</p>
+  <input id="note" type="text" maxlength="120" placeholder="例如，2 号机，座椅 4 档" aria-label="器械与设置" value="${esc(db.notes[id]||'')}">
+  <div class="split skill"><b>动作掌握</b>${group('skill',['初学','复习','熟悉'].map(v=>[v,v]),db.skills[id]||'初学')}</div>
+  <div class="footerActions">${btn('saveNote','保存设置','secondary')}${db.session?btn('resume','返回跟练','primary'):btn('single:'+id,ic('play',16)+'单项跟练','primary')}</div>`)
+}
+function noteSave(){if(!$('#note'))return;db.notes[inspectId]=$('#note').value.trim();return save()}
+const elapsed=s=>Math.max(0,(s.hold||Date.now())-s.start-s.paused);
+const current=s=>s.steps.findIndex((st,i)=>!s.logs.some(l=>l.pos===i&&l.skip)&&s.logs.filter(l=>l.pos===i).length<st.sets);
+const activeStep=()=>db.session?.steps[current(db.session)];
+const previous=id=>db.history.flatMap(h=>h.logs.slice().reverse()).find(l=>l.id===id&&!l.skip);
+function initDraft(){
+  const s=db.session,st=activeStep();s.timer=null;s.draft=null;
+  if(!st)return;
+  const last=s.logs.slice().reverse().find(l=>!l.skip&&l.id===st.id)||previous(st.id);
+  s.draft={kg:last?.kg??'',count:st.target};
+}
+function begin(one){
+  if(db.session){go('train');return}
+  const items=one?[newItem(one)]:copy(steps());
+  db.session={name:one?move(one).name:course(db.plan).name,start:Date.now(),steps:items,logs:[],timer:null,paused:0,hold:null,draft:null};
+  initDraft();save();go('train')
+}
+function deltaFromTimer(t){return Math.max(0,Math.ceil((t.end?t.end-Date.now():t.left)/1000))}
+function tick(){
+  const s=db.session;if(!s||screen!=='train')return;
+  if($('#elapsed'))$('#elapsed').textContent=clock(Math.floor(elapsed(s)/1000));
+  const timer=s.timer;
+  if(timer?.end&&deltaFromTimer(timer)===0){
+    const was=timer.mode;s.timer=null;save();train();toast(was==='work'?'计时结束，请确认实际完成量':'休息结束，准备好再继续');return
+  }
+  if($('#cd')&&timer)$('#cd').textContent=clock(deltaFromTimer(timer));
+}
+function counter(field,label,n,min,max,step){
+  return `<div class="counter"><b>${label}</b><div class="adjust">${ib('dec:'+field,'minus','减少'+label)}
+  <input id="${field}" type="number" min="${min}" max="${max}" step="${field==='kg'?'any':1}" value="${n}" inputmode="${field==='kg'?'decimal':'numeric'}" placeholder="—" aria-label="${label}" data-step="${step}" required>
+  ${ib('inc:'+field,'plus','增加'+label)}</div></div>`
+}
+function train(){
+  const s=db.session;if(!s){go('home');return}
+  const pos=current(s),st=s.steps[pos],m=st&&move(st.id),done=s.logs.filter(l=>!l.skip).length;
+  const recorded=s.logs.filter(l=>l.pos===pos&&!l.skip).length,last=m&&previous(m.id);
+  const t=s.timer;
+  const title=`<div class="split trainingTitle">${btn('nav:home',ic('chevron-left',18)+'今天','linkbtn')}<b>${esc(s.name)}</b>${btn('finish','结束','linkbtn red')}</div>
+  <div class="split tracktitle"><span>${st?`第 ${pos+1} / ${s.steps.length} 项 · ${st.phase}`:'训练结束'}</span><span class="row">${ic('clock-3',16)}<span id="elapsed">${clock(Math.floor(elapsed(s)/1000))}</span></span></div>
+  <div class="track">${s.steps.map((item,i)=>`<i class="${i===pos?'here':i<pos||pos===-1?'done':''}"></i>`).join('')}</div>`;
+  let main='';
+  if(s.hold)main=`<div class="centered"><h2>训练已暂停</h2><p>已完成 ${done} 组，训练时间和倒计时已暂停。</p>${btn('unpause',ic('play')+'继续训练','primary full')}</div>`;
+  else if(!st)main=`<div class="centered">${ic('circle-check',50)}<h2>${done?'本次训练已结束':'所有动作已跳过'}</h2><p>共记录 ${done} 组，跳过 ${s.logs.filter(l=>l.skip).length} 项。</p>${btn('finish',done?'保存训练':'退出跟练','primary full')}</div>`;
+  else if(t?.mode==='rest')main=`<div class="centered"><h2>组间休息</h2><p>已记录 ${logLabel(s.logs.at(-1))}</p><div class="bigtime" id="cd">${clock(deltaFromTimer(t))}</div>
+  <div class="row center">${btn('more','＋ 15 秒','secondary')}${btn('timerToggle',ic(t.end?'pause':'play',16)+(t.end?'暂停计时':'继续计时'),'secondary')}</div>
+  <div class="upnext">${thumb(m.id)}<div><div class="muted">下一组</div><h3>${m.name} · 第 ${recorded+1} 组</h3></div></div>
+  ${btn('timerStop','结束休息','primary full')}</div>`;
+  else main=`<div class="split"><div><h2>${m.name}</h2><p class="muted">${st.phase} · 第 ${recorded+1} / ${st.sets} 组</p></div>${btn('detail:'+m.id,ic('book-open',17)+'动作要点','linkbtn')}</div>
+  ${instruction(m)}<div class="motivation">${esc(st.note||m.cue)}${m.id==='deadbug'?' 左右各做一次计为一次。':''}</div>
+  ${db.notes[m.id]?`<p class="muted">我的设置 · ${esc(db.notes[m.id])}</p>`:''}
+  ${last?`<p class="muted">上次记录 · ${logLabel(last)}，请核实器械与负荷</p>`:''}
+  ${timed(m)?`<div class="singleTimer">${t?`<strong id="cd">${clock(deltaFromTimer(t))}</strong>${btn('timerToggle',ic(t.end?'pause':'play',16)+(t.end?'暂停':'继续'),'secondary')}${btn('timerStop','结束计时','linkbtn')}`:btn('timer',ic('timer')+`开始计时`,'secondary full')}</div>`:''}
+  <div class="entry">${loaded(m)?counter('kg',(m.id==='fly'?'单侧配重':m.unit)+'（kg）',s.draft.kg,0,1500,m.unit==='单只'?0.5:2.5):''}
+  ${counter('count',['dbrow','kickback'].includes(m.id)?'每侧次数':'完成'+qty(m),s.draft.count,1,3600,1)}</div>
+  ${btn('log',ic('check')+(recorded+1<st.sets&&st.rest?'记录本组并休息':pos===s.steps.length-1&&recorded+1===st.sets?'记录并完成':'记录本组'),'primary full mainrecord')}
+  <div class="split minor">${btn('swap',ic('repeat-2',17)+'换动作','linkbtn')}${btn('skip','跳过此项','linkbtn')}</div>`;
+  app.innerHTML=`<div class="trainingWrap">${title}<section class="panel session">${main}</section><div class="split footTrain">${s.logs.length?btn('undo',ic('undo-2',17)+'撤销上一步','linkbtn'):'<span></span>'}${st&&!s.hold?btn('pause',ic('pause',16)+'暂停训练','linkbtn'):''}</div><p class="caption">如有疼痛、眩晕或器械异常，请立即停止训练。</p></div>`
+}
+function commit(skip){
+  const s=db.session,st=activeStep();if(!st||s.hold||s.timer?.mode==='rest')return;
+  const pos=current(s),m=move(st.id);
+  if(!skip){for(const field of ['#kg','#count']){let el=$(field);if(el&&!el.reportValidity())return}}
+  s.logs.push({id:m.id,pos,skip,kg:!skip&&loaded(m)?$('#kg').valueAsNumber:null,count:skip?1:$('#count').valueAsNumber,at:Date.now()});
+  initDraft();if(!skip&&current(s)===pos&&st.rest)s.timer={mode:'rest',end:Date.now()+st.rest*1000,left:0};
+  save();train();window.scrollTo(0,0)
+}
+function undo(){
+  const s=db.session,l=s.logs.pop();if(!l)return;
+  if(s.steps[l.pos].id!==l.id){s.steps[l.pos].id=l.id;s.steps[l.pos].note=move(l.id).cue;s.steps[l.pos].target=l.count}
+  initDraft();if(!l.skip)s.draft={kg:l.kg??'',count:l.count};save();train()
+}
+function freeze(t){if(t?.end){t.left=Math.max(0,t.end-Date.now());t.end=0}}
+function askEnd(){
+  const s=db.session,done=s.logs.filter(l=>!l.skip).length;
+  modal('结束训练',`<p>已完成 ${done} 组，累计 ${clock(Math.floor(elapsed(s)/1000))}。${done?'保存后可以在进度页回顾。':'还没有可以保存的组。'}</p>${done?`<h3>本次感觉</h3>${group('effort',['轻松','适中','吃力'].map(k=>[k,k]),s.feel||'适中')}${btn('saveSession','保存到训练记录','primary full')}`:''}${btn('close','返回跟练','secondary full')}${btn('discard','放弃本次记录','linkbtn red full')}`)
+}
+function finish(){
+  const s=db.session;if(!s.logs.some(l=>!l.skip))return;
+  s.end=Date.now();s.elapsed=elapsed(s);s.feel=s.feel||'适中';s.timer=null;s.draft=null;s.hold=null;
+  db.history.unshift(s);db.session=null;const ok=save();go('history');review(0,ok)
+}
+

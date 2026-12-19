@@ -1,0 +1,245 @@
+
+'use strict';
+const $=q=>document.querySelector(q),app=$('#app'),layer=$('#layer'),topbar=$('#top');
+const move=id=>MOVES.find(m=>m.id===id), course=id=>PLANS.find(p=>p.id===id),pick=id=>KNOWLEDGE.find(x=>x.id===id);
+const copy=obj=>JSON.parse(JSON.stringify(obj)),storeKey='liftday-v1';
+const defaults=()=>({version:1,plan:'mix',minutes:45,edits:{},history:[],favorites:[],notes:{},session:null,measurements:[],skills:{}});
+const esc=s=>String(s??'').replace(/[<>"'&]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const locales=['日','一','二','三','四','五','六'];
+const pad=n=>String(n).padStart(2,'0'),key=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const fmt=(ts,week=true)=>{let d=new Date(ts);return `${d.getMonth()+1}月${d.getDate()}日${week?' · 星期'+locales[d.getDay()]:''}`};
+const clock=n=>`${pad(Math.floor(Math.max(0,n)/60))}:${pad(Math.max(0,n)%60)}`;
+const ic=(k,n=20)=>`<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="${k==='play'?'currentColor':'none'}" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]||''}</svg>`;
+const btn=(a,t,cl='',attrs='')=>`<button type="button" class="${cl}" data-a="${a}" ${attrs}>${t}</button>`;
+const ib=(a,i,label,cl='icon')=>btn(a,ic(i),cl,`aria-label="${esc(label)}" title="${esc(label)}"`);
+const link=d=>`<a class="source" href="${esc(d.url)}" target="_blank" rel="noopener noreferrer">${ic('external-link',16)} ${esc(d.source)}</a>`;
+const group=(key,values,selected)=>`<div class="seg">${values.map(([k,t])=>btn(key+':'+k,t,'',`aria-pressed="${selected===k}"`)).join('')}</div>`;
+const timed=m=>['秒','分钟'].includes(m.unit), loaded=m=>!timed(m)&&m.unit!=='自重',qty=m=>timed(m)?m.unit:'次';
+const prescription=s=>`${s.sets>1?s.sets+' 组 × ':''}${s.target} ${qty(move(s.id))}`;
+const logLabel=r=>`${r.kg!=null?(r.id==='fly'?'单侧配重':move(r.id).unit)+' '+r.kg+' kg × ':''}${['dbrow','kickback'].includes(r.id)?'每侧 ':''}${r.count} ${qty(move(r.id))}`;
+const valid=(v,min,max)=>Number.isFinite(v)&&v>=min&&v<=max;
+let db=defaults(), storageError=false, toastTimer,editor,screen='home',filter='全部',query='',inspectId='',focusBack;
+try{const raw=localStorage.getItem(storeKey);if(raw){const old=JSON.parse(raw);if(!validate(old))throw Error('format');db=old}}catch(e){storageError=true}
+function toast(text){const t=$('#toast');t.hidden=false;t.textContent=text;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,3200)}
+function save(){
+  if(storageError){toast('本机存储异常，更改仅在当前页面生效');return false}
+  try{localStorage.setItem(storeKey,JSON.stringify(db));return true}catch{toast('保存失败，请导出备份并检查存储空间');return false}
+}
+const planKey=()=>db.plan+'-'+db.minutes, steps=()=>db.edits[planKey()]||course(db.plan).variants[db.minutes];
+const mark=`<svg width="32" height="26" viewBox="0 0 38 26" aria-hidden="true"><path fill="currentColor" d="M0 24 10 2h7L7 24zm11 0L21 2h7L18 24zm11 0 7-15h7l-7 15z"/></svg>`;
+function nav(){
+  const tabs=[['home','house','今天'],['moves','dumbbell','动作库'],['learn','book-open','知识库'],['history','chart-no-axes-column-increasing','进度']];
+  topbar.innerHTML=`<div class="shell bar">${btn('nav:home',`${mark}<b>练刻</b><span>LIFT DAY</span>`,'brand')}<nav>${tabs.map(([a,i,t])=>btn('nav:'+a,ic(i,21)+t,'',screen===a||a==='home'&&screen==='train'?'aria-current="page"':'')).join('')}</nav><div class="row">${db.session&&screen!=='train'&&screen!=='home'?btn('resume',ic('play',15)+'继续训练','small resume'):''}${ib('settings','settings','设置与数据','icon gear')}</div></div>`;
+  document.body.classList.toggle('training',screen==='train')
+}
+function render(toTop=false){
+  nav();
+  if(screen==='home')home();
+  if(screen==='train')train();
+  if(['moves','learn'].includes(screen))library();
+  if(screen==='history')historyView();
+  if(storageError)app.insertAdjacentHTML('afterbegin','<div class="warning">无法读取本地数据。请检查设备存储并恢复备份。</div>');
+  if(toTop)window.scrollTo(0,0);
+  tick();
+}
+function go(where){shut();screen=where;filter='全部';query='';render(true)}
+function modal(title,content,wide=false){
+  if(!layer.innerHTML)focusBack=document.activeElement;
+  layer.innerHTML=`<div class="backdrop"><section class="sheet ${wide?'wide':''}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sheetTop"><h2>${esc(title)}</h2>${ib('close','x','关闭')}</div><div class="inside">${content}</div></section></div>`;
+  document.body.classList.add('locked');topbar.inert=app.inert=true;$('.sheetTop button').focus({preventScroll:true})
+}
+function shut(){if(!layer.innerHTML)return;layer.innerHTML='';document.body.classList.remove('locked');topbar.inert=app.inert=false;if(focusBack?.isConnected)focusBack.focus({preventScroll:true})}
+function weekCard(){
+  const now=new Date(),date=new Date();date.setHours(0,0,0,0);date.setDate(date.getDate()-(date.getDay()+6)%7);
+  const days=Array.from({length:7},(_,i)=>{let d=new Date(date);d.setDate(d.getDate()+i);return d});
+  const entries=db.history.filter(h=>days.some(d=>key(d)===key(new Date(h.end))));
+  return `<section class="panel week"><div class="split"><h2>本周训练</h2>${screen==='history'?`<span class="muted">${date.getMonth()+1}/${date.getDate()} – ${days[6].getMonth()+1}/${days[6].getDate()}</span>`:btn('nav:history','查看记录','linkbtn')}</div><div class="weekdays">${days.map(d=>{const done=entries.some(h=>key(new Date(h.end))===key(d)),today=key(d)===key(now);return `<div class="${today?'today ':''}${done?'checked':''}"><span>${locales[d.getDay()]}</span><b aria-label="${fmt(+d)}${done?' 已训练':''}">${done?ic('check',16):d.getDate()}</b></div>`}).join('')}</div><div class="stats">${[['训练次数',entries.length,'次'],['训练时长',Math.round(entries.reduce((n,h)=>n+h.elapsed,0)/60000),'分钟'],['力量组数',entries.flatMap(h=>h.logs).filter(l=>!l.skip&&move(l.id).unit!=='分钟').length,'组']].map(([t,n,u])=>`<div><div class="metric">${n}<small>${u}</small></div><div class="muted">${t}</div></div>`).join('')}</div></section>`
+}
+function articleFeature(){
+  const d=new Date(),item=KNOWLEDGE[(d.getDate()+d.getMonth()*31)%KNOWLEDGE.length];
+  return `<section class="panel read"><div class="split"><h2>每日一读</h2>${btn('nav:learn','全部知识','linkbtn')}</div>${btn('read:'+item.id,`<div class="pic"><span>${esc(item.category)}</span></div><h3>${esc(item.title)}</h3><div class="clamp">${esc(item.answer)}</div>`,'feature')}</section>`
+}
+const heading=(title,aside='')=>`<div class="split heading"><h1>${title}</h1>${aside}</div>`;
+const thumb=id=>`<div class="thumb">${pose(id,1)}</div>`;
+const isFav=id=>db.favorites.includes(id);
+function fav(id){return ib('fav:'+id,'bookmark',isFav(id)?'取消收藏':'收藏','icon fav '+(isFav(id)?'on':''))}
+function home(){
+  const p=course(db.plan), list=steps(), t=db.session;
+  const hero=`<div class="hero"><div class="photo" style="background-image:url(./assets/${p.id}.webp)"></div><div class="veil"></div>
+  <div class="kicker"><i></i>${p.tag}${db.edits[planKey()]?' · 已调整':''}</div>
+  <h2>${p.name}</h2><div class="facts"><span>${ic('clock-3',17)}约 ${db.minutes} 分钟</span><span>${ic('list-checks',18)}${list.length} 项训练</span></div>
+  <div class="heroActions">${btn(t?'resume':'start',ic('play',18)+(t?'继续训练':'开始训练'),'primary lime')}${btn('plans',ic('repeat-2',17)+'换课','ghost white')}</div></div>`;
+  app.innerHTML=heading('今日训练',`<span class="date">${ic('calendar-days',18)}${fmt(Date.now())}</span>`)+`<div class="columns"><div class="left">${t?`<div class="notice split"><span>进行中 · ${esc(t.name)}</span>${btn('resume','回到跟练','linkbtn')}</div>`:''}${hero}
+  <section class="panel workout"><div class="split"><h2>训练安排</h2>${btn('edit',ic('sliders-horizontal',16)+'调整动作','linkbtn')}</div>
+  <div class="duration"><span>可用时间</span>${group('duration',[30,45,60].map(n=>[n,n+' 分钟']),db.minutes)}</div>
+  ${list.map(s=>btn('detail:'+s.id,`${thumb(s.id)}<div class="grow"><h3>${move(s.id).name}</h3><span class="muted">${s.phase} · ${move(s.id).muscle}${s.rest?' · 休息 '+s.rest+' 秒':''}</span></div><span class="rx">${prescription(s)}</span>${ic('chevron-right',17)}`,'exercise')).join('')}
+  <div class="guide">${ic('info',17)}<div>${esc(PLAN_GUIDE.text)} ${btn('guide','课程依据','inline')}</div></div></section></div><aside>${weekCard()}${articleFeature()}</aside></div>`;
+}
+function choosePlan(){
+  modal('选择课程',`<p class="muted">每套都可选 30、45 或 60 分钟，也能自定义内容。</p>`+PLANS.map(p=>btn('plan:'+p.id,`<img alt="" src="./assets/${p.id}.webp"><div class="grow"><h3>${p.name}</h3><p>${p.desc}</p></div>${db.plan===p.id?ic('circle-check'):''}`,'choice '+(db.plan===p.id?'selected':''))).join('')+'<p class="muted">切换课程不会改动正在进行的训练。</p>')
+}
+function guide(){modal('课程依据',`<p>${esc(PLAN_GUIDE.text)}</p><p>组数、次数和时长是可调整的模板，包含换器械与休息的预计时间。调整动作后，实际用时会有变化。</p>${[PLAN_GUIDE,...PLAN_GUIDE.references].map(link).join('')}`)}
+function chooseMoves(mode,index){
+  const cur=mode==='swap'?activeStep():editor?.[index];
+  let moves=mode==='swap'?move(cur.id).alts.map(move).filter(Boolean):MOVES;
+  modal(mode==='swap'?'替换当前动作':mode==='add'?'添加动作':'更换动作',`<p class="muted">${mode==='swap'?'保留已完成的组数，只替换本项剩余部分。不同动作侧重和难度不同，请重新确认负荷。如有疼痛，请先停止训练。':'根据需要选一个动作，可继续调整组次。'}</p>`+moves.map(m=>btn('use:'+mode+':'+m.id+':'+(index??''),`${thumb(m.id)}<div class="grow"><h3>${m.name}</h3><p class="muted">${m.muscle} · ${m.equipment} · ${m.unit}</p></div>${ic('plus',18)}`,'exercise')).join('')+(mode!=='swap'?btn('editBack','返回编辑','secondary full'):''))
+}
+function newItem(id,base){
+  const m=move(id),like=base&&qty(move(base.id))===qty(m);
+  return {id,sets:like?base.sets:timed(m)?1:2,target:like?base.target:m.unit==='秒'?20:m.unit==='分钟'?5:10,rest:like?base.rest:timed(m)?0:90,phase:like?base.phase:m.unit==='分钟'?'有氧':'力量',note:m.cue}
+}
+function numberInput(id,title,value,min,max,step=1){return `<label>${title}<input type="number" id="${id}" value="${value}" inputmode="${step===1?'numeric':'decimal'}" min="${min}" max="${max}" step="${step}" required></label>`}
+function editView(scroll=0){
+  modal('调整训练安排',`<p class="muted">仅更改「${course(db.plan).name}」${db.minutes} 分钟版。可用上下按钮排序。</p>
+  <form id="editForm">${editor.map((s,i)=>`<div class="editStep"><div class="split"><h3>${i+1}. ${move(s.id).name}</h3><div class="row tight">${i?ib('arrange:up:'+i,'chevron-up','上移'):''}${i<editor.length-1?ib('arrange:down:'+i,'chevron-down','下移'):''}${ib('choose:'+i,'repeat-2','换动作')}${editor.length>1?ib('arrange:remove:'+i,'trash-2','移除动作'):''}</div></div><div class="inputs">${numberInput('sets'+i,'组数',s.sets,1,20)}${numberInput('target'+i,'每组'+qty(move(s.id)),s.target,1,3600)}${numberInput('rest'+i,'休息（秒）',s.rest,0,1800)}</div></div>`).join('')}
+  ${editor.length<40?btn('add',ic('plus',17)+'添加动作','secondary full'):''}
+  <div class="footerActions">${btn('defaultPlan','恢复默认','linkbtn')}${btn('savePlan','保存安排','primary')}</div></form>`,true);
+  $('.sheet').scrollTop=scroll;
+}
+function readEditor(){
+  const form=$('#editForm');if(!form.reportValidity())return false;
+  editor.forEach((s,i)=>{for(const k of ['sets','target','rest'])s[k]=form.querySelector('#'+k+i).valueAsNumber});return true
+}
+
+
+let offlineReady=false,previewScroll=0,waitingUpdate=false;
+function settings(){
+  modal('设置与数据',`<div class="settingHead"><img src="./assets/icon-180.png" alt="" width="56" height="56"><div><h3>练刻 · LIFT DAY</h3><span class="muted" id="status">${cacheText()}</span></div></div>
+    <h3>安装到 iPhone</h3><p>用 Safari 打开本站，轻点「分享」再选「添加到主屏幕」。如有「作为网页 App 打开」，请将它开启。首次从桌面打开时保持联网，等到上方显示“离线内容已就绪”。</p>
+    <div class="rule"></div><h3>备份与恢复</h3><p>记录仅保存在当前浏览器或已安装的 App 中。换设备、清理网站数据、删除图标或从浏览器切到桌面版前请导出备份。备份包含你的个人记录，请妥善保管。</p>
+    ${btn('export',ic('download',18)+'导出 JSON 备份','primary full')}${btn('import',ic('upload',18)+'从备份恢复','secondary full')}
+    <div class="rule"></div><h3>内容与安全</h3><p>课程供健康成年人参考。图示为简化动作，请先核对器械型号与现场说明。若有伤病或拿不准动作，请咨询专业人员。如感到胸痛、头晕或其他不适，请立即停止训练并按需就医。</p>
+    ${btn('guide','课程依据与参考资料','linkbtn')}<p class="caption">封面摄影来自 Unsplash，动作示意图为原创绘制。界面图标采用 Lucide。外部参考资料需联网查看。</p><p class="caption">应用会在联网时检查更新，新版在关闭所有已打开的练刻页面并再次打开后生效。</p>${btn('checkUpdate',ic('refresh-cw',16)+'检查更新','secondary full')}`)
+}
+function cacheText(){return waitingUpdate?'新版本已下载，关闭后重新打开即可更新':offlineReady?'离线内容已就绪':'离线内容尚未就绪，请保持联网'}
+function showCache(){if($('#status'))$('#status').textContent=cacheText()}
+async function enableOffline(){
+  if(!('serviceWorker' in navigator))return;
+  try{
+    const registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
+    function watch(){
+      const sw=registration.installing;
+      sw?.addEventListener('statechange',()=>{if(sw.state==='installed'&&navigator.serviceWorker.controller){waitingUpdate=true;showCache()}})
+    }
+    watch();registration.addEventListener('updatefound',watch);
+    waitingUpdate=!!registration.waiting;
+    await navigator.serviceWorker.ready;offlineReady=true;showCache()
+  }catch{offlineReady=false;showCache()}
+}
+async function checkUpdate(){
+  try{const r=await navigator.serviceWorker.getRegistration();if(!r||!navigator.onLine)throw Error();await r.update();toast(r.waiting||r.installing?'新版本将在下次打开时生效':'已是最新版本')}catch{toast('暂时无法检查更新，请联网后重试')}
+}
+function toggleFav(id){
+  const was=isFav(id);db.favorites=was?db.favorites.filter(x=>x!==id):[...db.favorites,id];save();
+  if($('#results'))updateResults();
+  const el=layer.querySelector('.fav');if(el)el.outerHTML=fav(id);
+  toast(was?'已取消收藏':'已收藏')
+}
+function editArrange(mode,i){
+  if(!readEditor())return;
+  const scroll=$('.sheet').scrollTop;
+  const row=editor.splice(i,1)[0];if(mode!=='remove')editor.splice(mode==='up'?i-1:i+1,0,row);
+  editView(scroll)
+}
+function updateDraft(input){
+  if(!db.session?.draft)return;
+  const {id,value,valueAsNumber:n}=input;
+  if(id==='kg'&&value==='')db.session.draft.kg='';
+  else if(input.validity.valid&&Number.isFinite(n))db.session.draft[id]=n;
+  else return;
+  save()
+}
+function chooseAlt(mode,id,index){
+  if(mode==='swap'){
+    const s=db.session,st=activeStep();if(!st)return;
+    const updated=newItem(id,st);updated.sets=st.sets;updated.rest=st.rest;
+    if(st.phase==='整理')updated.note='逐步放慢节奏，轻松完成整理。';
+    if(st.phase==='热身')updated.note='先用低强度热身，逐渐进入状态。';
+    s.steps[current(s)]=updated;
+    initDraft();save();shut();train();toast('已更换动作，完成记录已保留');return
+  }
+  if(mode==='add')editor.push(newItem(id));else editor[index]=newItem(id,editor[index]);
+  editView(mode==='add'?1e6:previewScroll)
+}
+function togglePause(s){
+  if(!s.hold){s.hold=Date.now();if(s.timer){s.timer.autoResume=!!s.timer.end;freeze(s.timer)}}
+  else{s.paused+=Math.max(0,Date.now()-s.hold);s.hold=null;if(s.timer?.autoResume){s.timer.end=Date.now()+s.timer.left;s.timer.autoResume=false}}
+  save();train()
+}
+function act(button){
+  const [a,b,c,d]=button.dataset.a.split(':'),s=db.session;
+  switch(a){
+    case 'nav':return go(b);
+    case 'resume':if($('#note'))noteSave();return go(s?'train':'home');
+    case 'close':return shut();
+    case 'settings':return settings();
+    case 'checkUpdate':return checkUpdate();
+    case 'import':return $('#import').click();
+    case 'export':return exportBackup();
+    case 'restore':return confirmRestore();
+    case 'prog':return progressAction(a,b,c);
+    case 'plans':return choosePlan();
+    case 'plan':db.plan=b;save();shut();return home();
+    case 'duration':db.minutes=Number(b);save();return home();
+    case 'guide':return guide();
+    case 'detail':return detail(b);
+    case 'read':return article(b);
+    case 'fav':return toggleFav(b);
+    case 'skill':db.skills[inspectId]=b;button.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===button));save();if($('#results'))updateResults();return;
+    case 'saveNote':{const ok=noteSave();shut();if(screen==='train')train();if(ok)toast('设置已保存');return}
+    case 'single':noteSave();return begin(b);
+    case 'filter':filter=b;button.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===button));return updateResults();
+    case 'clear':filter='全部';query='';return library();
+    case 'edit':editor=copy(steps());return editView();
+    case 'editBack':return editView(previewScroll);
+    case 'add':case 'choose':if(!readEditor())return;previewScroll=$('.sheet').scrollTop;return chooseMoves(a,Number(b));
+    case 'arrange':return editArrange(b,Number(c));
+    case 'savePlan':
+      if(!readEditor())return;
+      if(JSON.stringify(editor)===JSON.stringify(course(db.plan).variants[db.minutes]))delete db.edits[planKey()];
+      else db.edits[planKey()]=copy(editor);
+      {const ok=save();shut();home();if(ok)toast('训练安排已保存')}return;
+    case 'defaultPlan':editor=copy(course(db.plan).variants[db.minutes]);editView();return toast('已恢复默认内容，保存后生效');
+    case 'use':return chooseAlt(b,c,Number(d));
+    case 'start':return begin();
+    case 'swap':return chooseMoves('swap');
+    case 'inc':case 'dec':{
+      const input=$('#'+b);if(!input)return;
+      input.value=+Math.max(+input.min,Math.min(+input.max,(input.valueAsNumber||0)+(a==='inc'?1:-1)*Number(input.dataset.step))).toFixed(3);
+      return updateDraft(input)
+    }
+    case 'pause':case 'unpause':return togglePause(s);
+    case 'timer':{
+      if(!$('#count').reportValidity())return;
+      const duration=$('#count').valueAsNumber*(move(activeStep().id).unit==='分钟'?60000:1000);
+      s.timer={mode:'work',end:Date.now()+duration,left:0};break
+    }
+    case 'timerStop':s.timer=null;break;
+    case 'timerToggle':if(!s.timer)return;if(s.timer.end)freeze(s.timer);else s.timer.end=Date.now()+s.timer.left;break;
+    case 'more':if(!s.timer)return;s.timer.end?s.timer.end+=15000:s.timer.left+=15000;break;
+    case 'undo':return undo();
+    case 'skip':return commit(true);
+    case 'log':return commit(false);
+    case 'finish':return askEnd();
+    case 'effort':s.feel=b;button.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===button));save();return;
+    case 'saveSession':return finish();
+    case 'discard':return modal('放弃本次训练？',`<p>本次未保存的训练记录将被清除。之前的历史记录不会改变。</p>${btn('confirmDiscard','确认放弃','secondary red full')}${btn('close','继续跟练','primary full')}`);
+    case 'confirmDiscard':db.session=null;save();return go('home');
+    default:return
+  }
+  save();train();tick()
+}
+document.addEventListener('click',e=>{
+  if(e.target.classList.contains('backdrop'))return shut();
+  const b=e.target.closest('button[data-a]');if(b&&b.isConnected)act(b)
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='query'){query=e.target.value;updateResults()}
+  else if(['kg','count'].includes(e.target.id))updateDraft(e.target)
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')shut()});
+document.addEventListener('submit',e=>e.preventDefault());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();if(screen==='home'&&!layer.innerHTML)home()}});
+window.addEventListener('storage',e=>{if(e.key!==storeKey||!e.newValue)return;try{const newer=JSON.parse(e.newValue);if(validate(newer)){db=newer;shut();render()}}catch{}});
+setupImport();render();setInterval(tick,500);enableOffline();
+
