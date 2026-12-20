@@ -51,7 +51,7 @@
       })
       && Array.isArray(d.history) && d.history.every(s => exerciseSession(s, true))
       && (d.session === null || exerciseSession(d.session, false))
-      && Array.isArray(d.favorites) && d.favorites.every(id => typeof id === 'string' && (move(id) || pick(id)))
+      && Array.isArray(d.favorites) && d.favorites.every(id => typeof id === 'string' && (move(id) || pick(id) || /^(r|f)\d+$/.test(id)))
       && isMap(d.notes, (id, value) => exercise(id) && text(value, 120))
       && isMap(d.skills, (id, value) => exercise(id) && marks.includes(value))
       && Array.isArray(d.measurements) && d.measurements.every(item => record(item)
@@ -119,6 +119,7 @@
     try {
       // localStorage.setItem replaces its value atomically. Keep the in-memory state on failure.
       localStorage.setItem(storeKey, JSON.stringify(pending));
+      window.LiftdayStore?.save(pending);
     } catch {
       toast('无法写入本机存储，原记录已保留。请检查可用空间。');
       return;

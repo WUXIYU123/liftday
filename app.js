@@ -19,11 +19,27 @@ const prescription=s=>`${s.sets>1?s.sets+' 组 × ':''}${s.target} ${qty(move(s.
 const logLabel=r=>`${r.kg!=null?(r.id==='fly'?'单侧配重':move(r.id).unit)+' '+r.kg+' kg × ':''}${['dbrow','kickback'].includes(r.id)?'每侧 ':''}${r.count} ${qty(move(r.id))}`;
 const valid=(v,min,max)=>Number.isFinite(v)&&v>=min&&v<=max;
 let db=defaults(), storageError=false, toastTimer,editor,screen='home',filter='全部',query='',inspectId='',focusBack;
+let hydrating=true,dirtyBeforeHydrate=false,knowledgeReady=false,knowledgeLoading=null;
 try{const raw=localStorage.getItem(storeKey);if(raw){const old=JSON.parse(raw);if(!validate(old))throw Error('format');db=old}}catch(e){storageError=true}
+const loadScript=src=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=src;script.onload=resolve;script.onerror=reject;document.head.appendChild(script)});
+async function ensureKnowledge(){
+  if(knowledgeReady)return;
+  if(knowledgeLoading)return knowledgeLoading;
+  knowledgeLoading=(async()=>{
+    await loadScript('./extra-knowledge.js');
+    await loadScript('./nutrition.js');
+    const base=Array.isArray(window.KNOWLEDGE)?window.KNOWLEDGE:[];
+    const extra=Array.isArray(window.EXTRA_KNOWLEDGE)?window.EXTRA_KNOWLEDGE:[];
+    window.KNOWLEDGE=[...base,...extra];
+    if(window.LIBRARY_STATS){window.LIBRARY_STATS.supplementalKnowledge=extra.length;window.LIBRARY_STATS.curatedKnowledge=base.length}
+    knowledgeReady=true;
+  })().catch(error=>{knowledgeLoading=null;throw error});
+  return knowledgeLoading;
+}
 function toast(text){const t=$('#toast');t.hidden=false;t.textContent=text;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,3200)}
 function save(){
   if(storageError){toast('本机存储异常，更改仅在当前页面生效');return false}
-  try{localStorage.setItem(storeKey,JSON.stringify(db));return true}catch{toast('保存失败，请导出备份并检查存储空间');return false}
+  try{localStorage.setItem(storeKey,JSON.stringify(db));window.LiftdayStore?.save(db);if(hydrating)dirtyBeforeHydrate=true;return true}catch{toast('保存失败，请导出备份并检查存储空间');return false}
 }
 const planKey=()=>db.plan+'-'+db.minutes, steps=()=>db.edits[planKey()]||course(db.plan).variants[db.minutes];
 const mark=`<svg width="32" height="26" viewBox="0 0 38 26" aria-hidden="true"><path fill="currentColor" d="M0 24 10 2h7L7 24zm11 0L21 2h7L18 24zm11 0 7-15h7l-7 15z"/></svg>`;
@@ -42,7 +58,7 @@ function render(toTop=false){
   if(toTop)window.scrollTo(0,0);
   tick();
 }
-function go(where){shut();screen=where;filter='全部';query='';render(true)}
+async function go(where){shut();if(where==='learn'){try{await ensureKnowledge()}catch{toast('知识库补充内容加载失败，请联网后重试')}}screen=where;filter='全部';query='';render(true)}
 function modal(title,content,wide=false){
   if(!layer.innerHTML)focusBack=document.activeElement;
   layer.innerHTML=`<div class="backdrop"><section class="sheet ${wide?'wide':''}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sheetTop"><h2>${esc(title)}</h2>${ib('close','x','关闭')}</div><div class="inside">${content}</div></section></div>`;
@@ -109,10 +125,14 @@ function settings(){
     <div class="rule"></div><h3>备份与恢复</h3><p>记录仅保存在当前浏览器或已安装的 App 中。换设备、清理网站数据、删除图标或从浏览器切到桌面版前请导出备份。备份包含你的个人记录，请妥善保管。</p>
     ${btn('export',ic('download',18)+'导出 JSON 备份','primary full')}${btn('import',ic('upload',18)+'从备份恢复','secondary full')}
     <div class="rule"></div><h3>内容与安全</h3><p>课程供健康成年人参考。图示为简化动作，请先核对器械型号与现场说明。若有伤病或拿不准动作，请咨询专业人员。如感到胸痛、头晕或其他不适，请立即停止训练并按需就医。</p>
-    ${btn('guide','课程依据与参考资料','linkbtn')}<p class="caption">动作库含 127 个 CC0-1.0 补充动作，在线循环视频只在动作详情中加载，不进入离线缓存。知识库含研究速读和 USDA SR Legacy 2018 食物参考，卡片会显示来源和核对日期。</p><p class="caption">封面摄影来自 Unsplash，动作示意图为原创绘制。界面图标采用 Lucide。外部参考资料需联网查看。</p><p class="caption">应用会在联网时检查更新，新版在关闭所有已打开的练刻页面并再次打开后生效。</p>${btn('checkUpdate',ic('refresh-cw',16)+'检查更新','secondary full')}`)
+    ${btn('guide','课程依据与参考资料','linkbtn')}<p class="caption">动作库含 127 个 CC0-1.0 补充动作，在线循环视频只在动作详情中加载，不进入离线缓存。知识库含研究速读和 USDA SR Legacy 2018 食物参考，卡片会显示来源和核对日期。</p><p class="caption">封面摄影来自 Unsplash，动作示意图为原创绘制。界面图标采用 Lucide。外部参考资料需联网查看。</p><p class="caption">应用会在联网时检查更新，新版可在这里立即切换。</p>${btn(waitingUpdate?'applyUpdate':'checkUpdate',ic(waitingUpdate?'download':'refresh-cw',16)+(waitingUpdate?'立即更新':'检查更新'),'secondary full','id="updateAction"')}`)
 }
-function cacheText(){return waitingUpdate?'新版本已下载，关闭后重新打开即可更新':offlineReady?'离线内容已就绪':'离线内容尚未就绪，请保持联网'}
-function showCache(){if($('#status'))$('#status').textContent=cacheText()}
+function cacheText(){return waitingUpdate?'新版本已下载，点击“立即更新”即可切换':offlineReady?'离线内容已就绪':'离线内容尚未就绪，请保持联网'}
+function showCache(){
+  if($('#status'))$('#status').textContent=cacheText();
+  const action=$('#updateAction');
+  if(action){action.dataset.a=waitingUpdate?'applyUpdate':'checkUpdate';action.innerHTML=ic(waitingUpdate?'download':'refresh-cw',16)+(waitingUpdate?'立即更新':'检查更新')}
+}
 async function enableOffline(){
   if(!('serviceWorker' in navigator))return;
   try{
@@ -127,7 +147,14 @@ async function enableOffline(){
   }catch{offlineReady=false;showCache()}
 }
 async function checkUpdate(){
-  try{const r=await navigator.serviceWorker.getRegistration();if(!r||!navigator.onLine)throw Error();await r.update();toast(r.waiting||r.installing?'新版本将在下次打开时生效':'已是最新版本')}catch{toast('暂时无法检查更新，请联网后重试')}
+  try{const r=await navigator.serviceWorker.getRegistration();if(!r||!navigator.onLine)throw Error();await r.update();waitingUpdate=!!r.waiting;showCache();toast(waitingUpdate?'新版本已下载，点击“立即更新”切换':'已是最新版本')}catch{toast('暂时无法检查更新，请联网后重试')}
+}
+function applyUpdate(){
+  navigator.serviceWorker.getRegistration().then(r=>{
+    const waiting=r?.waiting;if(!waiting)return checkUpdate();
+    navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true});
+    waiting.postMessage({type:'SKIP_WAITING'});
+  }).catch(()=>toast('更新失败，请重新打开应用'))
 }
 function toggleFav(id){
   const was=isFav(id);db.favorites=was?db.favorites.filter(x=>x!==id):[...db.favorites,id];save();
@@ -174,6 +201,7 @@ function act(button){
     case 'close':return shut();
     case 'settings':return settings();
     case 'checkUpdate':return checkUpdate();
+    case 'applyUpdate':return applyUpdate();
     case 'import':return $('#import').click();
     case 'export':return exportBackup();
     case 'restore':return confirmRestore();
@@ -243,4 +271,8 @@ document.addEventListener('submit',e=>e.preventDefault());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();if(screen==='home'&&!layer.innerHTML)home()}});
 window.addEventListener('storage',e=>{if(e.key!==storeKey||!e.newValue)return;try{const newer=JSON.parse(e.newValue);if(validate(newer)){db=newer;shut();render()}}catch{}});
 setupImport();render();setInterval(tick,500);enableOffline();
+window.LiftdayStore?.load().then(restored=>{
+  if(!hydrating||dirtyBeforeHydrate||!restored||!validate(restored))return;
+  db=restored;storageError=false;render();
+}).catch(()=>{}).finally(()=>{hydrating=false});
 

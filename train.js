@@ -55,6 +55,12 @@ const elapsed=s=>Math.max(0,(s.hold||Date.now())-s.start-s.paused);
 const current=s=>s.steps.findIndex((st,i)=>!s.logs.some(l=>l.pos===i&&l.skip)&&s.logs.filter(l=>l.pos===i).length<st.sets);
 const activeStep=()=>db.session?.steps[current(db.session)];
 const previous=id=>db.history.flatMap(h=>h.logs.slice().reverse()).find(l=>l.id===id&&!l.skip);
+function progressionHint(m,st,last){
+  if(!last)return '';
+  if(last.count>=st.target&&last.kg!=null)return `<p class="progressHint">上次完成 ${logLabel(last)}。今天动作稳定且还留有余力，可以先保持重量；连续两次完成目标后再小幅加重。</p>`;
+  if(last.count<st.target)return `<p class="progressHint">上次完成 ${logLabel(last)}。先把动作做稳，今天优先补足目标次数，不必急着加重。</p>`;
+  return `<p class="progressHint">上次完成 ${logLabel(last)}。先核对器械和设置，再按今天的状态决定是否保持。</p>`;
+}
 function initDraft(){
   const s=db.session,st=activeStep();s.timer=null;s.draft=null;
   if(!st)return;
@@ -100,7 +106,7 @@ function train(){
   else main=`<div class="split"><div><h2>${m.name}</h2><p class="muted">${st.phase} · 第 ${recorded+1} / ${st.sets} 组</p></div>${btn('detail:'+m.id,ic('book-open',17)+'动作要点','linkbtn')}</div>
   ${instruction(m)}<div class="motivation">${esc(st.note||m.cue)}${m.id==='deadbug'?' 左右各做一次计为一次。':''}</div>
   ${db.notes[m.id]?`<p class="muted">我的设置 · ${esc(db.notes[m.id])}</p>`:''}
-  ${last?`<p class="muted">上次记录 · ${logLabel(last)}，请核实器械与负荷</p>`:''}
+  ${last?`<p class="muted">上次记录 · ${logLabel(last)}，请核实器械与负荷</p>${progressionHint(m,st,last)}`:''}
   ${timed(m)?`<div class="singleTimer">${t?`<strong id="cd">${clock(deltaFromTimer(t))}</strong>${btn('timerToggle',ic(t.end?'pause':'play',16)+(t.end?'暂停':'继续'),'secondary')}${btn('timerStop','结束计时','linkbtn')}`:btn('timer',ic('timer')+`开始计时`,'secondary full')}</div>`:''}
   <div class="entry">${loaded(m)?counter('kg',(m.id==='fly'?'单侧配重':m.unit)+'（kg）',s.draft.kg,0,1500,m.unit==='单只'?0.5:2.5):''}
   ${counter('count',['dbrow','kickback'].includes(m.id)?'每侧次数':'完成'+qty(m),s.draft.count,1,3600,1)}</div>
