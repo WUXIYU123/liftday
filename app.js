@@ -125,7 +125,7 @@ function settings(){
     <div class="rule"></div><h3>备份与恢复</h3><p>记录仅保存在当前浏览器或已安装的 App 中。换设备、清理网站数据、删除图标或从浏览器切到桌面版前请导出备份。备份包含你的个人记录，请妥善保管。</p>
     ${btn('export',ic('download',18)+'导出 JSON 备份','primary full')}${btn('import',ic('upload',18)+'从备份恢复','secondary full')}
     <div class="rule"></div><h3>内容与安全</h3><p>课程供健康成年人参考。图示为简化动作，请先核对器械型号与现场说明。若有伤病或拿不准动作，请咨询专业人员。如感到胸痛、头晕或其他不适，请立即停止训练并按需就医。</p>
-    ${btn('guide','课程依据与参考资料','linkbtn')}<p class="caption">动作库含 127 个 CC0-1.0 补充动作，在线循环视频只在动作详情中加载，不进入离线缓存。知识库含研究速读和 USDA SR Legacy 2018 食物参考，卡片会显示来源和核对日期。</p><p class="caption">封面摄影来自 Unsplash，动作示意图为原创绘制。界面图标采用 Lucide。外部参考资料需联网查看。</p><p class="caption">应用会在联网时检查更新，新版可在这里立即切换。</p>${btn(waitingUpdate?'applyUpdate':'checkUpdate',ic(waitingUpdate?'download':'refresh-cw',16)+(waitingUpdate?'立即更新':'检查更新'),'secondary full','id="updateAction"')}`)
+    ${btn('guide','课程依据与参考资料','linkbtn')}<p class="caption">动作库含 127 个 CC0-1.0 补充动作，配有同名封面和同源无声循环视频；精编动作若没有严格匹配片段，会提供 B 站中文教学搜索入口并明确标注未逐条审核。视频只在动作详情中加载，不进入离线缓存。知识库含研究速读和 USDA SR Legacy 2018 食物参考，卡片会显示来源和核对日期。</p><p class="caption">封面摄影来自 Unsplash，动作示意图为原创绘制。界面图标采用 Lucide。外部参考资料需联网查看。</p><p class="caption">应用会在联网时检查更新，新版可在这里立即切换。</p>${btn(waitingUpdate?'applyUpdate':'checkUpdate',ic(waitingUpdate?'download':'refresh-cw',16)+(waitingUpdate?'立即更新':'检查更新'),'secondary full','id="updateAction"')}`)
 }
 function cacheText(){return waitingUpdate?'新版本已下载，点击“立即更新”即可切换':offlineReady?'离线内容已就绪':'离线内容尚未就绪，请保持联网'}
 function showCache(){

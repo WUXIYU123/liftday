@@ -1,5 +1,25 @@
 /* UI adapters for the supplemental CC0 exercise library. */
 (() => {
+  const SOURCE_COMMIT = '723c84faac2cb6e09c3d3efda4e2b64753c3bd29';
+  const bilibiliSearch = query => `https://search.bilibili.com/all?keyword=${encodeURIComponent(query + ' 标准动作 教学')}`;
+  const strictCuratedVideo = {
+    dbpress: 'dumbbell-bench-press',
+    pulldown: 'lat-pull-down',
+    row: 'seated-cable-row',
+    goblet: 'dumbbell-goblet-squat',
+    curl: 'seated-leg-curl',
+    extension: 'leg-extension',
+    raise: 'dumbbell-lateral-raise',
+    hammer: 'standing-hammer-curl',
+    bridge: 'bodyweight-glute-bridge',
+    deadbug: 'dead-bug'
+  };
+  const mainlandSearch = {
+    press:'坐姿推胸机', ilbph:'Hammer Strength IL-BPH 横握把 推胸', pushup:'跪姿俯卧撑', dbrow:'单臂哑铃划船 平凳支撑',
+    legpress:'坐姿腿举机 调节', squat:'徒手深蹲', shoulder:'坐姿器械推肩', fly:'站姿绳索夹胸 龙门架',
+    biceps:'站姿哑铃弯举', triceps:'绳索绳把下压 三头肌', kickback:'俯身哑铃臂屈伸', hinge:'哑铃罗马尼亚硬拉',
+    plank:'前臂平板支撑', treadmill:'跑步机 步行 安全 使用', bike:'直立健身车 座椅 调节 骑行'
+  };
   const muscleZh = {
     chest:'胸部', back:'背部', shoulders:'肩部', biceps:'手臂', triceps:'手臂', forearms:'前臂', forearm:'前臂',
     quadriceps:'大腿前侧', quads:'大腿前侧', hamstrings:'大腿后侧', glutes:'臀部', calves:'小腿', abs:'核心', obliques:'侧腹',
@@ -34,8 +54,15 @@
     alts: [],
     source: 'Workout Free Videos · CC0-1.0',
     url: 'https://github.com/namnq/workout-free-videos',
-    video: x.video ? {...x.video, url: `https://cdn.jsdelivr.net/gh/namnq/workout-free-videos@v2.0.0/${x.video.sourcePath}`} : null,
+    video: x.video ? {...x.video, url: `./assets/exercises/${x.slug}.mp4`, sourceCommit: SOURCE_COMMIT, sourceKind: 'cc0-local'} : null,
+    videoSearchUrl: bilibiliSearch(x.nameZh || x.name),
     license: 'CC0-1.0'
   }));
+  (window.MOVES || []).forEach(m => {
+    const slug = strictCuratedVideo[m.id];
+    if(slug)m.video = {url:`./assets/exercises/${slug}.mp4`, sourcePath:`media/video/${slug}.mp4`, sourceCommit:SOURCE_COMMIT, sourceKind:'cc0-local'};
+    const query = mainlandSearch[m.id] || m.name;
+    m.videoSearchUrl = bilibiliSearch(query);
+  });
   window.ALL_MOVES = [...(window.MOVES || []), ...window.EXTRA_MOVES];
 })();

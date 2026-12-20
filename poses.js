@@ -1,5 +1,21 @@
 // Two schematic views per exercise. Joints and supports use the same 140 × 110 grid.
 window.pose = function pose(id, end = 0) {
+  // Supplemental IDs must never fall through to a different exercise's drawing.
+  // Each WebP is frame zero from the exact same-slug CC0 clip; see exercise-posters.js.
+  if (id.startsWith('ex-')) {
+    const exercise = (window.EXTRA_EXERCISES || []).find(item => 'ex-' + item.slug === id);
+    if (exercise) {
+      const escape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+      const name = escape(exercise.nameZh || exercise.name);
+      const src = './assets/exercises/' + encodeURIComponent(exercise.slug) + '.webp';
+      return '<svg viewBox="0 0 640 360" class="pose exercise-photo" role="img" aria-label="' + name + '实拍封面">' +
+        '<title>' + name + '：同名视频首帧</title><rect width="640" height="360" fill="#edf4ee"/>' +
+        '<text x="320" y="175" text-anchor="middle" fill="#31594b" font-size="26">' + name + '</text>' +
+        '<text x="320" y="215" text-anchor="middle" fill="#647d7a" font-size="19">动作封面暂不可用，请查看文字说明</text>' +
+        '<image href="' + src + '" width="640" height="360" preserveAspectRatio="xMidYMid meet"/></svg>';
+    }
+    return '<svg viewBox="0 0 140 110" class="pose" role="img" aria-label="动作封面待提供"><rect width="140" height="110" rx="8" fill="#edf4ee"/><text x="70" y="58" text-anchor="middle" fill="#31594b" font-size="12">请查看动作文字说明</text></svg>';
+  }
   const b = !!end, ink = '#193e37', skin = '#c87e54', metal = '#647d7a', light = '#97afaa';
   const shirt = '#158466', hair = '#193330', pant = '#233e46', far = '#4d6868';
   const line = (points, width, color) =>
@@ -154,7 +170,7 @@ window.pose = function pose(id, end = 0) {
         +pad([32,54],[50,54])+pad([89,36],[100,29])+dot([95,80],16,light)+dot([95,80],11,ink)
         +dot([68,80],10,metal)+eq([71,93],[65,67])+eq([66,94],[76,94])+eq([60,68],[70,68]);
       break;
-    default: stand(); fore=db(w);
+    default: return '<svg viewBox="0 0 140 110" class="pose" role="img" aria-label="暂无动作示意图"><rect width="140" height="110" rx="8" fill="#edf4ee"/><text x="70" y="58" text-anchor="middle" fill="#31594b" font-size="12">请查看动作文字说明</text></svg>';
   }
   const leg=(knee,ankle,tip,c,side)=>{
     const start=front?[hip[0]+side*6,hip[1]]:hip;

@@ -34,11 +34,13 @@ function article(id){
   updateFoodCalc();
 }
 function instruction(m){
+  if(m.id.startsWith('ex-'))return `<div class="diagrams single"><figure>${pose(m.id,0)}<figcaption>同名动作封面</figcaption></figure></div>`;
   return `<div class="diagrams">${[0,1].map(n=>`<figure>${pose(m.id,n)}<figcaption>${m.id==='plank'?'保持姿势':n?'姿势二':'姿势一'}</figcaption></figure>`).slice(0,m.id==='plank'?1:2).join('')}</div>`
 }
 function detail(id){
   const m=move(id);inspectId=id;
-  const video=m.video?.url?`<div class="exerciseVideo"><video controls muted playsinline preload="metadata" src="${esc(m.video.url)}"></video><p class="caption">CC0-1.0 循环演示，来自 Workout Free Videos。网络视频不会进入离线缓存。</p></div>`:'';
+  const video=m.video?.url?`<div class="exerciseVideo"><video controls muted playsinline preload="metadata" ${m.slug?`poster="${esc(`./assets/exercises/${m.slug}.webp`)}"`:''} src="${esc(m.video.url)}"></video><p class="caption">动作循环演示（无声）· Workout Free Videos · CC0-1.0。视频已随应用同源托管，不进入离线缓存。</p>${m.videoSearchUrl?`<a class="secondary full videoLink" href="${esc(m.videoSearchUrl)}" target="_blank" rel="noopener noreferrer">去 B 站找中文教学</a>`:''}</div>`:
+    `<div class="videoMissing"><b>暂无已核验的内置视频</b><p>这张动作卡暂未找到与动作、器械和姿势完全一致的短片。打开 B 站搜索结果后，请核对动作名称、器械型号和教练演示。</p><a class="secondary full videoLink" href="${esc(m.videoSearchUrl||'https://search.bilibili.com/all?keyword='+encodeURIComponent(m.name+' 标准动作 教学'))}" target="_blank" rel="noopener noreferrer">去 B 站找中文教学</a></div>`;
   modal(m.name,`<div class="split"><div><div class="eyebrow">${esc(m.en)}</div><p class="muted">${m.muscle} · ${m.equipment} · ${m.level}</p></div>${fav(id)}</div>${instruction(m)}${video}
   <div class="caption">动作示意，具体机型请以现场铭牌和厂家说明为准。</div>
   <div class="answer">${esc(m.cue)}</div>
