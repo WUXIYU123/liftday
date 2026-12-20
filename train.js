@@ -37,10 +37,15 @@ function instruction(m){
   if(m.id.startsWith('ex-'))return `<div class="diagrams single"><figure>${pose(m.id,0)}<figcaption>同名动作封面</figcaption></figure></div>`;
   return `<div class="diagrams">${[0,1].map(n=>`<figure>${pose(m.id,n)}<figcaption>${m.id==='plank'?'保持姿势':n?'姿势二':'姿势一'}</figcaption></figure>`).slice(0,m.id==='plank'?1:2).join('')}</div>`
 }
+function videoStatus(m){
+  if(m.videoStatus==='strict-match')return '<span class="videoBadge verified">严格同动作视频</span>';
+  if(m.videoStatus==='local-source')return '<span class="videoBadge verified">内置动作视频</span>';
+  return '<span class="videoBadge search">暂无内置视频 · B 站中文搜索</span>';
+}
 function detail(id){
   const m=move(id);inspectId=id;
-  const video=m.video?.url?`<div class="exerciseVideo"><video controls muted playsinline preload="metadata" ${m.slug?`poster="${esc(`./assets/exercises/${m.slug}.webp`)}"`:''} src="${esc(m.video.url)}"></video><p class="caption">动作循环演示（无声）· Workout Free Videos · CC0-1.0。视频已随应用同源托管，不进入离线缓存。</p>${m.videoSearchUrl?`<a class="secondary full videoLink" href="${esc(m.videoSearchUrl)}" target="_blank" rel="noopener noreferrer">去 B 站找中文教学</a>`:''}</div>`:
-    `<div class="videoMissing"><b>暂无已核验的内置视频</b><p>这张动作卡暂未找到与动作、器械和姿势完全一致的短片。打开 B 站搜索结果后，请核对动作名称、器械型号和教练演示。</p><a class="secondary full videoLink" href="${esc(m.videoSearchUrl||'https://search.bilibili.com/all?keyword='+encodeURIComponent(m.name+' 标准动作 教学'))}" target="_blank" rel="noopener noreferrer">去 B 站找中文教学</a></div>`;
+  const video=m.video?.url?`<div class="exerciseVideo">${videoStatus(m)}<video controls muted playsinline preload="metadata" ${m.posterUrl?`poster="${esc(m.posterUrl)}"`:m.slug?`poster="${esc(`./assets/exercises/${m.slug}.webp`)}"`:''} src="${esc(m.video.url)}"></video><p class="caption">动作循环演示（无声）· Workout Free Videos · CC0-1.0。视频已随应用同源托管，不进入离线缓存。</p>${m.videoSearchUrl?`<a class="secondary full videoLink" href="${esc(m.videoSearchUrl)}" target="_blank" rel="noopener noreferrer">去 B 站找中文教学</a>`:''}</div>`:
+    `<div class="videoMissing">${videoStatus(m)}<b>暂无已核验的内置视频</b><p>这张动作卡暂未找到与动作、器械和姿势完全一致的短片。打开 B 站搜索结果后，请核对动作名称、器械型号和教练演示。</p><a class="secondary full videoLink" href="${esc(m.videoSearchUrl||'https://search.bilibili.com/all?keyword='+encodeURIComponent(m.name+' 标准动作 教学'))}" target="_blank" rel="noopener noreferrer">去 B 站找中文教学</a></div>`;
   modal(m.name,`<div class="split"><div><div class="eyebrow">${esc(m.en)}</div><p class="muted">${m.muscle} · ${m.equipment} · ${m.level}</p></div>${fav(id)}</div>${instruction(m)}${video}
   <div class="caption">动作示意，具体机型请以现场铭牌和厂家说明为准。</div>
   <div class="answer">${esc(m.cue)}</div>
@@ -54,7 +59,20 @@ function detail(id){
 }
 function noteSave(){if(!$('#note'))return;db.notes[inspectId]=$('#note').value.trim();return save()}
 const elapsed=s=>Math.max(0,(s.hold||Date.now())-s.start-s.paused);
-const current=s=>s.steps.findIndex((st,i)=>!s.logs.some(l=>l.pos===i&&l.skip)&&s.logs.filter(l=>l.pos===i).length<st.sets);
+const recordedSets=(s,i)=>s.logs.filter(l=>l.pos===i&&!l.skip).length;
+function current(s){
+  const first=s.steps.findIndex((st,i)=>!s.logs.some(l=>l.pos===i&&l.skip)&&recordedSets(s,i)<st.sets);
+  if(first<0)return -1;
+  const group=stepGroup(s.steps[first]);if(!group)return first;
+  const same=s.steps.map((st,i)=>({st,i,count:recordedSets(s,i)})).filter(x=>stepGroup(x.st)===group&&x.count<x.st.sets);
+  const round=Math.min(...same.map(x=>x.count));
+  return same.find(x=>x.count===round)?.i??first;
+}
+function groupRestAfter(s,pos){
+  const st=s.steps[pos],next=current(s),group=stepGroup(st);
+  if(!group)return next===pos;
+  return next>=0&&stepGroup(s.steps[next])===group&&next<pos;
+}
 const activeStep=()=>db.session?.steps[current(db.session)];
 const previous=id=>db.history.flatMap(h=>h.logs.slice().reverse()).find(l=>l.id===id&&!l.skip);
 function progressionHint(m,st,last){
@@ -96,7 +114,7 @@ function train(){
   const recorded=s.logs.filter(l=>l.pos===pos&&!l.skip).length,last=m&&previous(m.id);
   const t=s.timer;
   const title=`<div class="split trainingTitle">${btn('nav:home',ic('chevron-left',18)+'今天','linkbtn')}<b>${esc(s.name)}</b>${btn('finish','结束','linkbtn red')}</div>
-  <div class="split tracktitle"><span>${st?`第 ${pos+1} / ${s.steps.length} 项 · ${st.phase}`:'训练结束'}</span><span class="row">${ic('clock-3',16)}<span id="elapsed">${clock(Math.floor(elapsed(s)/1000))}</span></span></div>
+  <div class="split tracktitle"><span>${st?`${stepGroup(st)?'超级组 '+stepGroup(st)+' · ':''}${st.phase} · 第 ${recordedSets(s,pos)+1} / ${st.sets} 组`:'训练结束'}</span><span class="row">${ic('clock-3',16)}<span id="elapsed">${clock(Math.floor(elapsed(s)/1000))}</span></span></div>
   <div class="track">${s.steps.map((item,i)=>`<i class="${i===pos?'here':i<pos||pos===-1?'done':''}"></i>`).join('')}</div>`;
   let main='';
   if(s.hold)main=`<div class="centered"><h2>训练已暂停</h2><p>已完成 ${done} 组，训练时间和倒计时已暂停。</p>${btn('unpause',ic('play')+'继续训练','primary full')}</div>`;
@@ -123,7 +141,7 @@ function commit(skip){
   const pos=current(s),m=move(st.id);
   if(!skip){for(const field of ['#kg','#count']){let el=$(field);if(el&&!el.reportValidity())return}}
   s.logs.push({id:m.id,pos,skip,kg:!skip&&loaded(m)?$('#kg').valueAsNumber:null,count:skip?1:$('#count').valueAsNumber,rpe:!skip&&$('#rpe')?.value?Number($('#rpe').value):null,at:Date.now()});
-  initDraft();if(!skip&&current(s)===pos&&st.rest)s.timer={mode:'rest',end:Date.now()+st.rest*1000,left:0};
+  initDraft();if(!skip&&st.rest&&groupRestAfter(s,pos))s.timer={mode:'rest',end:Date.now()+st.rest*1000,left:0};
   save();train();window.scrollTo(0,0)
 }
 function undo(){

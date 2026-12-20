@@ -10,11 +10,14 @@
   const timestamp = n => integer(n, 0, 8640000000000000);
   const marks = ['初学', '复习', '熟悉'];
   const phases = ['热身', '力量', '有氧', '整理'];
+  const setTypes = ['working', 'warmup', 'assistance', 'cardio', 'cooldown'];
   const exercise = id => typeof id === 'string' && !!move(id);
   const isMap = (value, test) => record(value) && Object.entries(value).every(([k, v]) => test(k, v));
   const step = item => record(item) && exercise(item.id) && phases.includes(item.phase)
     && integer(item.sets, 1, 20) && integer(item.target, 1, 3600)
-    && integer(item.rest, 0, 1800) && text(item.note, 500);
+    && integer(item.rest, 0, 1800) && text(item.note, 500)
+    && (item.setType == null || setTypes.includes(item.setType))
+    && (item.group == null || (text(item.group, 2) && (item.group === '' || /^[A-Z]{1,2}$/.test(item.group))));
   const steps = list => Array.isArray(list) && list.length > 0 && list.length <= 100 && list.every(step);
 
   function exerciseSession(s, finished) {

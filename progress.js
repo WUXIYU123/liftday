@@ -11,7 +11,7 @@ const progDuration=ms=>{
   return seconds<60?`${seconds} 秒`:`${Math.floor(seconds/60)} 分 ${seconds%60} 秒`;
 };
 const progBodyFields={kg:['体重','kg'],waist:['腰围','cm']};
-const progStrengthLog=(session,log)=>session.steps?.[log.pos]?.phase==='力量';
+const progStrengthLog=(session,log)=>session.steps?.[log.pos]?.phase==='力量'&&session.steps?.[log.pos]?.setType!=='warmup';
 const progLoadedSet=l=>Number.isFinite(l?.kg)&&l.kg>0&&Number.isFinite(l?.count)&&l.count>0;
 const progVolume=l=>progLoadedSet(l)?l.kg*l.count:0;
 const progE1RM=l=>progLoadedSet(l)&&l.count<=30?l.kg*(1+l.count/30):0;
@@ -25,7 +25,7 @@ function progWeekStats(start){
     if(!(s.end>=out.start&&s.end<out.end))continue;
     out.sessions++;
     out.planned+=(s.steps||[]).reduce((n,step)=>{
-      const plannedMove=move(step.id);return n+(step.phase==='力量'&&plannedMove&&plannedMove.unit!=='分钟'?(Number(step.sets)||0):0)
+      const plannedMove=move(step.id);return n+(step.phase==='力量'&&step.setType!=='warmup'&&plannedMove&&plannedMove.unit!=='分钟'?(Number(step.sets)||0):0)
     },0);
     for(const l of progDone(s)){
       const m=move(l.id);if(!m||!progStrengthLog(s,l))continue;
@@ -42,7 +42,7 @@ function progOverviewStats(){
   for(const s of db.history){
     if(s.end<since)continue;
     sessions++;planned+=(s.steps||[]).reduce((n,step)=>{
-      const plannedMove=move(step.id);return n+(step.phase==='力量'&&plannedMove&&plannedMove.unit!=='分钟'?(Number(step.sets)||0):0)
+      const plannedMove=move(step.id);return n+(step.phase==='力量'&&step.setType!=='warmup'&&plannedMove&&plannedMove.unit!=='分钟'?(Number(step.sets)||0):0)
     },0);
     for(const l of progDone(s)){
       const m=move(l.id);if(!m||!progStrengthLog(s,l))continue;
@@ -89,8 +89,9 @@ function progMuscles(){
     if(s.end<+start||s.end>=+end)continue;
     for(const l of progDone(s)){
       const m=move(l.id);if(!m)continue;
-      if(m.unit==='分钟')minutes+=l.count;
-      else totals.set(m.muscle,(totals.get(m.muscle)||0)+1);
+      if(m.unit==='分钟'){minutes+=l.count;continue}
+      if(!progStrengthLog(s,l))continue;
+      totals.set(m.muscle,(totals.get(m.muscle)||0)+1);
     }
   }
   const sorted=[...totals].sort((a,b)=>b[1]-a[1]);
@@ -105,10 +106,22 @@ function progExercise(){
   if(!ids.length)return '';
   if(!ids.includes(progressMoveID))progressMoveID=ids[0];
   const m=move(progressMoveID);
-  const rows=db.history.map(h=>({time:h.end,sets:progDone(h).filter(l=>l.id===m.id)})).filter(r=>r.sets.length);
+  const rows=db.history.map(h=>({time:h.end,sets:progDone(h).filter(l=>l.id===m.id&&((m.unit==='分钟'||m.unit==='秒')||progStrengthLog(h,l)))})).filter(r=>r.sets.length);
   const recent=rows.slice(0,5);
+  const chronological=rows.slice(0,8).reverse();
+  const values=chronological.map(row=>{
+    const valid=row.sets.filter(l=>progLoadedSet(l));
+    return loaded(m)?(valid.length?Math.max(...valid.map(progE1RM)):0):Math.max(...row.sets.map(l=>Number(l.count)||0));
+  });
+  const best=values.length?Math.max(...values):0,latest=values.at(-1)||0;
+  const min=Math.min(...values,0),max=Math.max(...values,1),points=values.map((value,i)=>{
+    const x=values.length===1?146:6+i*280/(values.length-1),y=max===min?36:62-(value-min)/(max-min)*52;
+    return [Math.round(x),Math.round(y)];
+  }),pointString=points.map(p=>p.join(',')).join(' ');
+  const chart=values.length>1?`<div class="pg-exercise-chart"><svg viewBox="0 0 292 72" role="img" aria-label="${esc(m.name)}最近${values.length}次趋势"><path d="M6 62H286M6 36H286M6 10H286" stroke="#dce8df" stroke-dasharray="3 4" fill="none"/><polyline points="${pointString}" fill="none" stroke="#14745c" stroke-width="2.4" stroke-linejoin="round"/>${points.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i===points.length-1?4:2.6}" fill="#14745c" stroke="#fff" stroke-width="1"><title>${progDate(chronological[i].time)} · ${Math.round(values[i]*10)/10}</title></circle>`).join('')}</svg><div class="split pg-caption"><span>${progDate(chronological[0].time)}</span><span>${progDate(chronological.at(-1).time)}</span></div></div>`:'';
   return `<section class="panel pg-box">${progHeading('动作对比',btn('prog:pick','切换动作','linkbtn'))}
   <div class="pg-focus"><h3>${esc(m.name)}</h3><span class="pg-caption">最近 ${recent.length} 次</span></div>
+  <div class="pg-exercise-metrics"><div><b>${Math.round(latest*10)/10}</b><span>${loaded(m)?'最新估算 1RM（kg）':'最新完成次数'}</span></div><div><b>${Math.round(best*10)/10}</b><span>${loaded(m)?'历史最高估算 1RM（kg）':'历史最高次数'}</span></div></div>${chart}
   ${recent.map(r=>`<div class="pg-set"><span>${fmt(r.time,false)} ${progTime(r.time)}</span><b>${r.sets.map(l=>esc(logLabel(l))).join('，')}</b></div>`).join('')}
   <p class="pg-caption">${loaded(m)?'请在同一器械、相近次数下比较负重。':'记录按训练日期排列，每次列出全部已完成组。'}</p></section>`;
 }

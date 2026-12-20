@@ -16,6 +16,10 @@ const ib=(a,i,label,cl='icon')=>btn(a,ic(i),cl,`aria-label="${esc(label)}" title
 const link=d=>`<a class="source" href="${esc(d.url)}" target="_blank" rel="noopener noreferrer">${ic('external-link',16)} ${esc(d.source)}</a>`;
 const group=(key,values,selected)=>`<div class="seg">${values.map(([k,t])=>btn(key+':'+k,t,'',`aria-pressed="${selected===k}"`)).join('')}</div>`;
 const timed=m=>['秒','分钟'].includes(m.unit), loaded=m=>!timed(m)&&m.unit!=='自重',qty=m=>timed(m)?m.unit:'次';
+const SET_TYPES=[['working','正式组'],['warmup','热身组'],['assistance','辅助组']];
+const stepType=s=>s?.setType||(s?.phase==='热身'?'warmup':s?.phase==='力量'?'working':s?.phase==='整理'?'cooldown':'cardio');
+const stepTypeLabel=s=>(SET_TYPES.find(([id])=>id===stepType(s))||['','有氧/整理'])[1];
+const stepGroup=s=>typeof s?.group==='string'?s.group.trim().toUpperCase():'';
 const prescription=s=>`${s.sets>1?s.sets+' 组 × ':''}${s.target} ${qty(move(s.id))}`;
 const logLabel=r=>`${r.kg!=null?(r.id==='fly'?'单侧配重':move(r.id).unit)+' '+r.kg+' kg × ':''}${['dbrow','kickback'].includes(r.id)?'每侧 ':''}${r.count} ${qty(move(r.id))}${r.rpe!=null?' · RPE '+r.rpe:''}`;
 const valid=(v,min,max)=>Number.isFinite(v)&&v>=min&&v<=max;
@@ -25,6 +29,16 @@ try{const raw=localStorage.getItem(storeKey);if(raw){const old=JSON.parse(raw);i
 function normalizeState(state){
   if(!Array.isArray(state.templates))state.templates=[];
   if(typeof state.activeTemplate!=='string')state.activeTemplate=null;
+  const normalizeStep=s=>{
+    if(!s||typeof s!=='object')return;
+    if(typeof s.group!=='string')s.group='';
+    if(typeof s.setType!=='string')s.setType=stepType(s);
+  };
+  for(const list of Object.values(state.edits||{}))if(Array.isArray(list))list.forEach(normalizeStep);
+  for(const template of state.templates)if(Array.isArray(template.steps))template.steps.forEach(normalizeStep);
+  for(const session of [...(state.history||[]),...(state.session?[state.session]:[])]){
+    if(Array.isArray(session.steps))session.steps.forEach(normalizeStep);
+  }
   return state;
 }
 normalizeState(db);
@@ -122,7 +136,7 @@ function home(){
 function choosePlan(){
   const active=db.activeTemplate;
   const templates=db.templates||[];
-  const templateRows=templates.length?templates.map(t=>`<div class="templateRow ${active===t.id?'selected':''}"><button type="button" class="templateMain" data-a="template:use:${t.id}"><span class="grow"><b>${esc(t.name)}</b><small>${t.steps.length} 个动作 · ${t.steps.reduce((n,s)=>n+s.sets,0)} 组</small></span>${active===t.id?ic('circle-check'):''}</button><div class="templateActions">${ib('template:edit:'+t.id,'pencil','编辑模板')}${ib('template:copy:'+t.id,'copy','复制模板')}${ib('template:delete:'+t.id,'trash-2','删除模板')}</div></div>`).join(''):`<p class="muted">还没有自定义模板。你可以从今天的训练安排开始创建。</p>`;
+  const templateRows=templates.length?templates.map(t=>{const formal=t.steps.filter(s=>s.phase==='力量'&&stepType(s)!=='warmup'),muscles=[...new Set(formal.map(s=>move(s.id).muscle))].slice(0,4).join(' · ');return `<div class="templateRow ${active===t.id?'selected':''}"><button type="button" class="templateMain" data-a="template:use:${t.id}"><span class="grow"><b>${esc(t.name)}</b><small>${t.steps.length} 个动作 · ${t.steps.reduce((n,s)=>n+s.sets,0)} 组${muscles?' · '+esc(muscles):''}</small></span>${active===t.id?ic('circle-check'):''}</button><div class="templateActions">${ib('template:edit:'+t.id,'pencil','编辑模板')}${ib('template:copy:'+t.id,'copy','复制模板')}${ib('template:delete:'+t.id,'trash-2','删除模板')}</div></div>`}).join(''):`<p class="muted">还没有自定义模板。你可以从今天的训练安排开始创建。</p>`;
   modal('选择课程',`<p class="muted">每套都可选 30、45 或 60 分钟，也能自定义内容。</p>`+PLANS.map(p=>btn('plan:'+p.id,`<img alt="" src="./assets/${p.id}.webp"><div class="grow"><h3>${p.name}</h3><p>${p.desc}</p></div>${!active&&db.plan===p.id?ic('circle-check'):''}`,'choice '+(!active&&db.plan===p.id?'selected':''))).join('')+`<div class="rule"></div><div class="split"><h3>我的训练模板</h3>${btn('template:new',ic('plus',17)+'新建','linkbtn')}</div>${templateRows}<p class="muted">切换课程或模板不会改动正在进行的训练。</p>`)
 }
 let templateEditingId='';
@@ -163,20 +177,40 @@ function chooseMoves(mode,index){
 }
 function newItem(id,base){
   const m=move(id),like=base&&qty(move(base.id))===qty(m);
-  return {id,sets:like?base.sets:timed(m)?1:2,target:like?base.target:m.unit==='秒'?20:m.unit==='分钟'?5:10,rest:like?base.rest:timed(m)?0:90,phase:like?base.phase:m.unit==='分钟'?'有氧':'力量',note:m.cue}
+  const phase=like?base.phase:m.unit==='分钟'?'有氧':'力量';
+  return {id,sets:like?base.sets:timed(m)?1:2,target:like?base.target:m.unit==='秒'?20:m.unit==='分钟'?5:10,rest:like?base.rest:timed(m)?0:90,phase,setType:like?stepType(base):phase==='力量'?'working':phase==='有氧'?'cardio':phase==='热身'?'warmup':'cooldown',group:like?stepGroup(base):'',note:m.cue}
 }
 function numberInput(id,title,value,min,max,step=1){return `<label>${title}<input type="number" id="${id}" value="${value}" inputmode="${step===1?'numeric':'decimal'}" min="${min}" max="${max}" step="${step}" required></label>`}
+function selectInput(id,title,value,options){return `<label>${title}<select id="${id}">${options.map(([key,label])=>`<option value="${esc(key)}" ${value===key?'selected':''}>${esc(label)}</option>`).join('')}</select></label>`}
+function templateCheckMarkup(list){
+  const warnings=[],formal=list.filter(s=>s.phase==='力量'&&stepType(s)!=='warmup');
+  const formalSets=formal.reduce((n,s)=>n+(Number(s.sets)||0),0);
+  const muscleSummary=[...formal.reduce((map,s)=>map.set(move(s.id).muscle,(map.get(move(s.id).muscle)||0)+s.sets),new Map())].sort((a,b)=>b[1]-a[1]).map(([muscle,total])=>`${muscle} ${total}组`).join(' · ');
+  if(!formal.length)warnings.push('还没有正式力量组，保存后计划达成率不会反映力量训练。');
+  if(formalSets>30)warnings.push(`正式力量组共 ${formalSets} 组，单次训练可能过长。`);
+  const groups=new Map();
+  list.forEach(s=>{const g=stepGroup(s);if(g){const row=groups.get(g)||[];row.push(s);groups.set(g,row)}});
+  for(const [grouped,items] of groups){
+    if(items.length<2)warnings.push(`超级组 ${grouped} 只有一个动作，建议清除标记或再加入一个动作。`);
+    const setCounts=new Set(items.map(s=>s.sets));
+    if(setCounts.size>1)warnings.push(`超级组 ${grouped} 的组数不同，跟练会以轮次较少的动作优先结束。`);
+  }
+  const muscles=new Map();formal.forEach(s=>muscles.set(move(s.id).muscle,(muscles.get(move(s.id).muscle)||0)+s.sets));
+  for(const [muscle,total] of muscles)if(total>12)warnings.push(`${muscle} 已安排 ${total} 组，注意恢复时间。`);
+  return `<div id="template-check" class="templateCheck ${warnings.length?'hasWarnings':''}"><b>${warnings.length?'保存前请确认':'模板检查通过'}</b><span>正式力量组：${formalSets} 组${muscleSummary?' · '+esc(muscleSummary):''}</span>${warnings.length?`<ul>${warnings.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<span>正式组、热身组与超级组标记清晰。</span>'}</div>`;
+}
 function editView(scroll=0){
   const editingTemplate=db.templates.find(t=>t.id===templateEditingId);
   modal(editingTemplate?'编辑训练模板':'调整训练安排',`${editingTemplate?`<label>模板名称<input id="template-name-edit" type="text" maxlength="40" value="${esc(editingTemplate.name)}" required></label>`:`<p class="muted">仅更改「${course(db.plan).name}」${db.minutes} 分钟版。可用上下按钮排序。</p>`}<p class="muted">可用上下按钮排序；每个动作都能设置组数、目标次数和组间休息。</p>
-  <form id="editForm">${editor.map((s,i)=>`<div class="editStep"><div class="split"><h3>${i+1}. ${move(s.id).name}</h3><div class="row tight">${i?ib('arrange:up:'+i,'chevron-up','上移'):''}${i<editor.length-1?ib('arrange:down:'+i,'chevron-down','下移'):''}${ib('choose:'+i,'repeat-2','换动作')}${editor.length>1?ib('arrange:remove:'+i,'trash-2','移除动作'):''}</div></div><div class="inputs">${numberInput('sets'+i,'组数',s.sets,1,20)}${numberInput('target'+i,'每组'+qty(move(s.id)),s.target,1,3600)}${numberInput('rest'+i,'休息（秒）',s.rest,0,1800)}</div></div>`).join('')}
+  <form id="editForm">${editor.map((s,i)=>`<div class="editStep"><div class="split"><h3>${i+1}. ${move(s.id).name}</h3><div class="row tight">${i?ib('arrange:up:'+i,'chevron-up','上移'):''}${i<editor.length-1?ib('arrange:down:'+i,'chevron-down','下移'):''}${ib('choose:'+i,'repeat-2','换动作')}${editor.length>1?ib('arrange:remove:'+i,'trash-2','移除动作'):''}</div></div><div class="inputs inputsPlan">${numberInput('sets'+i,'组数',s.sets,1,20)}${numberInput('target'+i,'每组'+qty(move(s.id)),s.target,1,3600)}${numberInput('rest'+i,'休息（秒）',s.rest,0,1800)}${selectInput('type'+i,'组别',stepType(s),SET_TYPES.concat([['cardio','有氧'],['cooldown','整理']]))}${selectInput('group'+i,'超级组',stepGroup(s),[['','单项'],['A','A 组'],['B','B 组'],['C','C 组'],['D','D 组']])}</div></div>`).join('')}
   ${editor.length<40?btn('add',ic('plus',17)+'添加动作','secondary full'):''}
+  ${templateCheckMarkup(editor)}
   <div class="footerActions">${btn('defaultPlan',editingTemplate?'导入当前课程动作':'恢复默认','linkbtn')}${btn('savePlan',editingTemplate?'保存模板':'保存安排','primary')}</div></form>`,true);
   $('.sheet').scrollTop=scroll;
 }
 function readEditor(){
   const form=$('#editForm');if(!form.reportValidity())return false;
-  editor.forEach((s,i)=>{for(const k of ['sets','target','rest'])s[k]=form.querySelector('#'+k+i).valueAsNumber});return true
+  editor.forEach((s,i)=>{for(const k of ['sets','target','rest'])s[k]=form.querySelector('#'+k+i).valueAsNumber;s.setType=form.querySelector('#type'+i).value;s.group=form.querySelector('#group'+i).value});return true
 }
 
 

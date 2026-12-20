@@ -71,6 +71,7 @@ button.pg-line {display:flex;align-items:center;justify-content:space-between;te
 .pg-best span small{color:#576d64;font-size:12px}
 .pg-best>strong{flex-shrink:0;color:#13533d;font-size:18px}
 .pg-best>strong small{font-size:11px;font-weight:500}
+.pg-exercise-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.pg-exercise-metrics>div{padding:11px 12px;border:1px solid #e3ece6;border-radius:12px;background:#f8fbf8}.pg-exercise-metrics b{display:block;color:#13533d;font-size:20px}.pg-exercise-metrics span{display:block;color:#576d64;font-size:12px;margin-top:3px}.pg-exercise-chart{margin:6px 0 14px;padding:8px 0 0}.pg-exercise-chart svg{display:block;width:100%;height:auto}
 @media (max-width:800px){
  .pg-layout {grid-template-columns:minmax(0,1fr);gap:14px}
  .pg-main,.pg-side {display:contents}
@@ -90,5 +91,6 @@ button.pg-line {display:flex;align-items:center;justify-content:space-between;te
  .pg-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
  .pg-metric strong{font-size:20px}
  .pg-week-chart{gap:5px}
+ .pg-exercise-metrics{gap:7px}
 }
 

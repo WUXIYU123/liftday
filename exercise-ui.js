@@ -55,6 +55,7 @@
     source: 'Workout Free Videos · CC0-1.0',
     url: 'https://github.com/namnq/workout-free-videos',
     video: x.video ? {...x.video, url: `./assets/exercises/${x.slug}.mp4`, sourceCommit: SOURCE_COMMIT, sourceKind: 'cc0-local'} : null,
+    videoStatus: x.video ? 'local-source' : 'search-only',
     videoSearchUrl: bilibiliSearch(x.nameZh || x.name),
     license: 'CC0-1.0'
   }));
@@ -64,7 +65,9 @@
       m.slug = slug;
       m.posterUrl = `./assets/exercises/${slug}.webp`;
       m.video = {url:`./assets/exercises/${slug}.mp4`, posterUrl:m.posterUrl, sourcePath:`media/video/${slug}.mp4`, sourceCommit:SOURCE_COMMIT, sourceKind:'cc0-local'};
+      m.videoStatus = 'strict-match';
     }
+    if(!m.videoStatus)m.videoStatus=m.video?'local-source':'search-only';
     const query = mainlandSearch[m.id] || m.name;
     m.videoSearchUrl = bilibiliSearch(query);
   });
