@@ -13,19 +13,36 @@ function updateResults(){
   const found=arr.filter(x=>(filter==='全部'||filter==='已收藏'&&isFav(x.id)||filter===(lib?x.muscle:x.category))&&(lib?[x.name,x.en,x.equipment,x.muscle,x.cue]:[x.title,x.answer,x.detail,x.source,x.category]).join(' ').toLowerCase().includes(query.trim().toLowerCase()));
   $('#results').innerHTML=found.map(x=>`<div class="panel item">${fav(x.id)}${lib?btn('detail:'+x.id,`<div class="picture">${pose(x.id,1)}</div><div class="cardbody"><span class="eyebrow">${x.muscle} · ${x.level}</span><h3>${x.name}</h3><span class="muted">${x.equipment}${db.skills[x.id]?' · '+esc(db.skills[x.id]):''}</span></div>`,'movecard'):btn('read:'+x.id,`<span class="eyebrow">${x.category}</span><h3>${esc(x.title)}</h3><p class="clamp">${esc(x.answer)}</p><span class="by">${ic('badge-check',16)} ${esc(x.source)}</span>`,'textcard')}</div>`).join('')||`<div class="empty">${ic('search',30)}<p>${filter==='已收藏'&&!query?'点书签即可收藏到这里。':'没有找到相关内容，试试其他关键词。'}</p>${btn('clear','查看全部','linkbtn')}</div>`;
 }
+function foodCalcMarkup(k){
+  if(!k?.nutrientsPer100g)return '';
+  const grams=Number(k.portionGrams)||100;
+  return `<div class="foodCalc"><h3>按克数换算</h3><p class="muted">基础值按每 100 克记录；示例份量为 ${grams} 克。实际品牌、含水量和烹调方式可能不同。</p><label>食用重量（克）<input id="food-grams" type="number" min="0" max="5000" step="1" inputmode="decimal" value="${grams}"></label><div id="food-calc" class="foodStats"></div><p class="caption">数据源：美国农业部 FoodData Central · SR Legacy 2018。纤维缺失时显示“未提供”，不按 0 计算。</p></div>`;
+}
+function updateFoodCalc(){
+  const out=$('#food-calc'),input=$('#food-grams'),k=pick(inspectId);
+  if(!out||!input||!k?.nutrientsPer100g)return;
+  const result=window.calculateNutrition?window.calculateNutrition(k,input.valueAsNumber):null;
+  if(!result){out.textContent='请输入 0～5000 克的重量。';return}
+  const val=(n,u)=>n==null?'未提供':`${n} ${u}`;
+  out.innerHTML=`<div><b>${val(result.kcal,'千卡')}</b><span>能量</span></div><div><b>${val(result.protein,'克')}</b><span>蛋白质</span></div><div><b>${val(result.carbs,'克')}</b><span>碳水</span></div><div><b>${val(result.fat,'克')}</b><span>脂肪</span></div><div><b>${val(result.fiber,'克')}</b><span>膳食纤维</span></div><div><b>${val(result.sodium,'毫克')}</b><span>钠</span></div>`;
+}
 function article(id){
   const k=pick(id);if(!k)return;
-  modal(k.category,`<article><div class="split"><h2>${esc(k.title)}</h2>${fav(id)}</div><div class="answer">${esc(k.answer)}</div><h3>训练中怎么用</h3><p>${esc(k.detail)}</p><div class="rule"></div><h3>参考资料</h3>${link(k)}<span class="muted">核对日期 ${k.date}</span></article>`)
+  inspectId=id;
+  const dateNote=k.dataYear?`数据年份 ${k.dataYear} · 核对日期 ${k.checkedAt||k.date||'—'}`:`核对日期 ${k.date||k.checkedAt||'—'}`;
+  modal(k.category,`<article><div class="split"><h2>${esc(k.title)}</h2>${fav(id)}</div><div class="answer">${esc(k.answer)}</div><h3>训练中怎么用</h3><p>${esc(k.detail)}</p>${foodCalcMarkup(k)}<div class="rule"></div><h3>参考资料</h3>${link(k)}<span class="muted">${dateNote}</span></article>`);
+  updateFoodCalc();
 }
 function instruction(m){
   return `<div class="diagrams">${[0,1].map(n=>`<figure>${pose(m.id,n)}<figcaption>${m.id==='plank'?'保持姿势':n?'姿势二':'姿势一'}</figcaption></figure>`).slice(0,m.id==='plank'?1:2).join('')}</div>`
 }
 function detail(id){
   const m=move(id);inspectId=id;
-  modal(m.name,`<div class="split"><div><div class="eyebrow">${esc(m.en)}</div><p class="muted">${m.muscle} · ${m.equipment} · ${m.level}</p></div>${fav(id)}</div>${instruction(m)}
+  const video=m.video?.url?`<div class="exerciseVideo"><video controls muted playsinline preload="metadata" src="${esc(m.video.url)}"></video><p class="caption">CC0-1.0 循环演示，来自 Workout Free Videos。网络视频不会进入离线缓存。</p></div>`:'';
+  modal(m.name,`<div class="split"><div><div class="eyebrow">${esc(m.en)}</div><p class="muted">${m.muscle} · ${m.equipment} · ${m.level}</p></div>${fav(id)}</div>${instruction(m)}${video}
   <div class="caption">动作示意，具体机型请以现场铭牌和厂家说明为准。</div>
   <div class="answer">${esc(m.cue)}</div>
-  <article><h3>准备与调节</h3><p>${esc(m.setup)}</p><h3>动作分解</h3>
+  <article><h3>准备与调节</h3><p>${esc(m.setup)}</p><h3>${m.techniqueCues?'动作提示':'动作分解'}</h3>
   <ol>${m.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol><h3>常见错误与改正</h3><p>${esc(m.mistake)}</p>
   ${link(m)}</article><div class="rule"></div>
   <h3>我的器械与设置</h3><p class="muted">记录这台器械的编号、座椅档位或个人提示。</p>

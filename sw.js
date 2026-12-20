@@ -1,8 +1,8 @@
 
 // Bump this identifier with each release. Install a complete version before the old one retires.
-const CACHE='liftday-pwa-v1.0.0';
+const CACHE='liftday-pwa-v1.1.0';
 const FILES=['./','./index.html','./manifest.json','./styles.css','./progress.css',
-  './icons.js','./moves.js','./knowledge.js','./plans.js','./poses.js','./backup.js','./train.js','./progress.js','./app.js',
+  './icons.js','./moves.js','./exercises.js','./exercise-ui.js','./knowledge.js','./extra-knowledge.js','./nutrition.js','./library-bridge.js','./plans.js','./poses.js','./backup.js','./train.js','./progress.js','./app.js',
   './assets/icon-180.png','./assets/icon-192.png','./assets/icon-512.png','./assets/mix.webp','./assets/read.webp',
   './assets/starter.webp','./assets/strength.webp','./assets/upper.webp'];
 self.addEventListener('install',event=>event.waitUntil(
