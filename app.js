@@ -4,7 +4,7 @@ const $=q=>document.querySelector(q),app=$('#app'),layer=$('#layer'),topbar=$('#
 const normalizeMoveId=id=>window.MOVE_ALIASES?.[id]||id;
 const move=id=>MOVES.find(m=>m.id===normalizeMoveId(id)), course=id=>PLANS.find(p=>p.id===id),pick=id=>KNOWLEDGE.find(x=>x.id===id);
 const copy=obj=>JSON.parse(JSON.stringify(obj)),storeKey='liftday-v1';
-const defaults=()=>({version:1,plan:'mix',minutes:45,edits:{},templates:[],activeTemplate:null,history:[],favorites:[],notes:{},session:null,measurements:[],skills:{}});
+const defaults=()=>({version:1,plan:'mix',minutes:45,edits:{},templates:[],activeTemplate:null,history:[],favorites:[],notes:{},session:null,measurements:[],skills:{},nutrition:{targets:{kcal:0,protein:0,carbs:0,fat:0},logs:[]}});
 const esc=s=>String(s??'').replace(/[<>"'&]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const locales=['日','一','二','三','四','五','六'];
 const pad=n=>String(n).padStart(2,'0'),key=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -24,11 +24,15 @@ const prescription=s=>`${s.sets>1?s.sets+' 组 × ':''}${s.target} ${qty(move(s.
 const logLabel=r=>`${r.kg!=null?(r.id==='fly'?'单侧配重':move(r.id).unit)+' '+r.kg+' kg × ':''}${['dbrow','kickback'].includes(r.id)?'每侧 ':''}${r.count} ${qty(move(r.id))}${r.rpe!=null?' · RPE '+r.rpe:''}`;
 const valid=(v,min,max)=>Number.isFinite(v)&&v>=min&&v<=max;
 let db=defaults(), storageError=false, toastTimer,editor,screen='home',filter='全部',query='',inspectId='',focusBack;
-let hydrating=true,dirtyBeforeHydrate=false,knowledgeReady=false,knowledgeLoading=null;
+let hydrating=true,dirtyBeforeHydrate=false,knowledgeReady=false,knowledgeLoading=null,nutritionLoading=null;
 try{const raw=localStorage.getItem(storeKey);if(raw){const old=JSON.parse(raw);if(!validate(old))throw Error('format');db=old}}catch(e){storageError=true}
 function normalizeState(state){
   if(!Array.isArray(state.templates))state.templates=[];
   if(typeof state.activeTemplate!=='string')state.activeTemplate=null;
+  if(!state.nutrition||typeof state.nutrition!=='object')state.nutrition={targets:{kcal:0,protein:0,carbs:0,fat:0},logs:[]};
+  if(!state.nutrition.targets||typeof state.nutrition.targets!=='object')state.nutrition.targets={kcal:0,protein:0,carbs:0,fat:0};
+  for(const field of ['kcal','protein','carbs','fat'])if(!Number.isFinite(state.nutrition.targets[field]))state.nutrition.targets[field]=0;
+  if(!Array.isArray(state.nutrition.logs))state.nutrition.logs=[];
   const normalizeStep=s=>{
     if(!s||typeof s!=='object')return;
     if(typeof s.group!=='string')s.group='';
@@ -62,12 +66,18 @@ function canonicalizeMoveIds(state){
 }
 let migrationDirty=canonicalizeMoveIds(db);
 const loadScript=src=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=src;script.onload=resolve;script.onerror=reject;document.head.appendChild(script)});
+async function ensureNutrition(){
+  if(Array.isArray(window.NUTRITION))return;
+  if(nutritionLoading)return nutritionLoading;
+  nutritionLoading=loadScript('./nutrition.js').finally(()=>{nutritionLoading=null});
+  return nutritionLoading;
+}
 async function ensureKnowledge(){
   if(knowledgeReady)return;
   if(knowledgeLoading)return knowledgeLoading;
   knowledgeLoading=(async()=>{
     await loadScript('./extra-knowledge.js');
-    await loadScript('./nutrition.js');
+    await ensureNutrition();
     const base=Array.isArray(window.KNOWLEDGE)?window.KNOWLEDGE:[];
     const extra=Array.isArray(window.EXTRA_KNOWLEDGE)?window.EXTRA_KNOWLEDGE:[];
     window.KNOWLEDGE=[...base,...extra];
@@ -99,7 +109,14 @@ function render(toTop=false){
   if(toTop)window.scrollTo(0,0);
   tick();
 }
-async function go(where){shut();if(where==='learn'){try{await ensureKnowledge()}catch{toast('知识库补充内容加载失败，请联网后重试')}}screen=where;filter='全部';query='';render(true)}
+async function go(where){
+  shut();
+  try{
+    if(where==='learn')await ensureKnowledge();
+    else if(where==='history')await ensureNutrition();
+  }catch{toast(where==='learn'?'知识库补充内容加载失败，请联网后重试':'食物参考数据加载失败，请联网后重试')}
+  screen=where;filter='全部';query='';render(true)
+}
 function modal(title,content,wide=false){
   if(!layer.innerHTML)focusBack=document.activeElement;
   layer.innerHTML=`<div class="backdrop"><section class="sheet ${wide?'wide':''}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sheetTop"><h2>${esc(title)}</h2>${ib('close','x','关闭')}</div><div class="inside">${content}</div></section></div>`;
@@ -221,7 +238,7 @@ function settings(){
     <div class="rule"></div><h3>备份与恢复</h3><p>记录仅保存在当前浏览器或已安装的 App 中。换设备、清理网站数据、删除图标或从浏览器切到桌面版前请导出备份。备份包含你的个人记录，请妥善保管。</p>
     ${btn('export',ic('download',18)+'导出 JSON 备份','primary full')}${btn('import',ic('upload',18)+'从备份恢复','secondary full')}
     <div class="rule"></div><h3>内容与安全</h3><p>课程供健康成年人参考。图示为简化动作，请先核对器械型号与现场说明。若有伤病或拿不准动作，请咨询专业人员。如感到胸痛、头晕或其他不适，请立即停止训练并按需就医。</p>
-    ${btn('guide','课程依据与参考资料','linkbtn')}<p class="caption">动作库含 127 个 CC0-1.0 补充动作，配有同名封面和同源无声循环视频；精编动作若没有严格匹配片段，会提供 B 站中文教学搜索入口并明确标注未逐条审核。视频只在动作详情中加载，不进入离线缓存。知识库含研究速读和 USDA SR Legacy 2018 食物参考，卡片会显示来源和核对日期。</p><p class="caption">封面摄影来自 Unsplash，动作示意图为原创绘制。界面图标采用 Lucide。外部参考资料需联网查看。</p><p class="caption">应用会在联网时检查更新，新版可在这里立即切换。</p>${btn(waitingUpdate?'applyUpdate':'checkUpdate',ic(waitingUpdate?'download':'refresh-cw',16)+(waitingUpdate?'立即更新':'检查更新'),'secondary full','id="updateAction"')}`)
+    ${btn('guide','课程依据与参考资料','linkbtn')}<p class="caption">动作库含 146 个去重动作，其中 121 个 CC0-1.0 补充动作配有同名封面和同源无声循环视频；精编动作若没有严格匹配片段，会提供 B 站中文教学搜索入口并明确标注未逐条审核。视频只在动作详情中加载，不进入离线缓存。知识库含研究速读和 USDA SR Legacy 2018 食物参考，进度页还可以记录每日饮食并按热量、蛋白质、碳水和脂肪目标查看当天汇总。营养数据仅作通用参考，不是医疗或个体化处方。</p><p class="caption">封面摄影来自 Unsplash，动作示意图为原创绘制。界面图标采用 Lucide。外部参考资料需联网查看。</p><p class="caption">应用会在联网时检查更新，新版可在这里立即切换。</p>${btn(waitingUpdate?'applyUpdate':'checkUpdate',ic(waitingUpdate?'download':'refresh-cw',16)+(waitingUpdate?'立即更新':'检查更新'),'secondary full','id="updateAction"')}`)
 }
 function cacheText(){return waitingUpdate?'新版本已下载，点击“立即更新”即可切换':offlineReady?'离线内容已就绪':'离线内容尚未就绪，请保持联网'}
 function showCache(){
@@ -389,8 +406,10 @@ document.addEventListener('input',e=>{
   if(e.target.id==='query'){query=e.target.value;updateResults()}
   else if(['kg','count'].includes(e.target.id))updateDraft(e.target)
   else if(e.target.id==='food-grams')updateFoodCalc()
+  else if(e.target.id==='nutrition-food-query'){const select=$('#nutrition-food');if(select){select.innerHTML=nutritionFoodOptions(e.target.value);updateNutritionPreview()}}
+  else if(e.target.id==='nutrition-grams')updateNutritionPreview()
 });
-document.addEventListener('change',e=>{if(e.target.id==='rpe')updateDraft(e.target)});
+document.addEventListener('change',e=>{if(e.target.id==='rpe')updateDraft(e.target);if(e.target.id==='nutrition-food')updateNutritionPreview()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')shut()});
 document.addEventListener('submit',e=>e.preventDefault());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();if(screen==='home'&&!layer.innerHTML)home()}});

@@ -11,6 +11,7 @@
   const marks = ['初学', '复习', '熟悉'];
   const phases = ['热身', '力量', '有氧', '整理'];
   const setTypes = ['working', 'warmup', 'assistance', 'cardio', 'cooldown'];
+  const nutritionMeals = ['早餐', '午餐', '晚餐', '加餐'];
   const exercise = id => typeof id === 'string' && !!move(id);
   const isMap = (value, test) => record(value) && Object.entries(value).every(([k, v]) => test(k, v));
   const step = item => record(item) && exercise(item.id) && phases.includes(item.phase)
@@ -19,6 +20,13 @@
     && (item.setType == null || setTypes.includes(item.setType))
     && (item.group == null || (text(item.group, 2) && (item.group === '' || /^[A-Z]{1,2}$/.test(item.group))));
   const steps = list => Array.isArray(list) && list.length > 0 && list.length <= 100 && list.every(step);
+  const nutritionValid = value => value == null || (record(value)
+    && record(value.targets) && ['kcal', 'protein', 'carbs', 'fat'].every(k => range(value.targets[k], 0, 50000))
+    && Array.isArray(value.logs) && value.logs.length <= 5000 && value.logs.every(log => record(log)
+      && typeof log.id === 'string' && /^nut-[a-z0-9-]{4,80}$/.test(log.id)
+      && typeof log.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(log.day)
+      && nutritionMeals.includes(log.meal) && typeof log.foodId === 'string' && /^f\d{3}$/.test(log.foodId)
+      && range(log.grams, 0, 5000)));
 
   function exerciseSession(s, finished) {
     if (!record(s) || !text(s.name, 120) || !timestamp(s.start) || !timestamp(s.paused)
@@ -68,6 +76,7 @@
       && Array.isArray(d.favorites) && d.favorites.every(id => typeof id === 'string' && (move(id) || pick(id) || /^(r|f)\d+$/.test(id)))
       && isMap(d.notes, (id, value) => exercise(id) && text(value, 120))
       && isMap(d.skills, (id, value) => exercise(id) && marks.includes(value))
+      && nutritionValid(d.nutrition)
       && Array.isArray(d.measurements) && d.measurements.every(item => record(item)
         && integer(item.date, -2209075200000, 8640000000000000) && (item.kg !== null || item.waist !== null)
         && (item.kg === null || range(item.kg, 1, 600)) && (item.waist === null || range(item.waist, 1, 400))));
