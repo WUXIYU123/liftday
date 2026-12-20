@@ -49,6 +49,28 @@ button.pg-line {display:flex;align-items:center;justify-content:space-between;te
 .pg-error {color:#a3362d;font-size:14px;line-height:1.5;margin:12px 0}
 .pg-error:empty {display:none}
 .pg-review .full,.pg-form .full {margin-top:12px}
+.pg-overview{overflow:hidden}
+.pg-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:4px 0 20px}
+.pg-metric{min-width:0;padding:12px;border:1px solid #e3ece6;border-radius:13px;background:#f8fbf8}
+.pg-metric>span{display:block;color:#576d64;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg-metric strong{display:block;margin-top:5px;color:#13533d;font-size:22px;letter-spacing:-.5px}
+.pg-metric small{margin-left:3px;color:#576d64;font-size:11px;font-weight:500;letter-spacing:0}
+.pg-week-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:16px 0 8px}
+.pg-week-head h3{margin:0;font-size:15px}
+.pg-week-chart{display:grid;grid-template-columns:repeat(6,1fr);align-items:end;gap:10px;height:126px;padding:0 3px 2px;border-bottom:1px solid #dce8df}
+.pg-week-col{height:100%;display:grid;grid-template-rows:18px 1fr 18px;align-items:end;text-align:center;min-width:0}
+.pg-week-col>b{color:#13533d;font-size:12px;font-weight:600}
+.pg-week-col>span{height:86px;display:flex;align-items:end;justify-content:center;background:linear-gradient(to top,#f0f6f1 1px,transparent 1px);background-size:100% 25%}
+.pg-week-col i{display:block;width:min(28px,70%);min-height:2px;border-radius:7px 7px 2px 2px;background:#2b8a69}
+.pg-week-col small{color:#576d64;font-size:11px;white-space:nowrap}
+.pg-bests{display:grid;gap:0;border:1px solid #e3ece6;border-radius:13px;overflow:hidden}
+.pg-best{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;background:#fbfdfb}
+.pg-best+.pg-best{border-top:1px solid #e3ece6}
+.pg-best>span{display:grid;min-width:0}
+.pg-best b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.pg-best span small{color:#576d64;font-size:12px}
+.pg-best>strong{flex-shrink:0;color:#13533d;font-size:18px}
+.pg-best>strong small{font-size:11px;font-weight:500}
 @media (max-width:800px){
  .pg-layout {grid-template-columns:minmax(0,1fr);gap:14px}
  .pg-main,.pg-side {display:contents}
@@ -65,5 +87,8 @@ button.pg-line {display:flex;align-items:center;justify-content:space-between;te
  .pg-layout .pg-box {padding:16px}
  .pg-set {grid-template-columns:1fr;gap:3px}
  .pg-set b {text-align:left}
+ .pg-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pg-metric strong{font-size:20px}
+ .pg-week-chart{gap:5px}
 }
 

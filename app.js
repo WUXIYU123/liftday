@@ -1,9 +1,10 @@
 
 'use strict';
 const $=q=>document.querySelector(q),app=$('#app'),layer=$('#layer'),topbar=$('#top');
-const move=id=>MOVES.find(m=>m.id===id), course=id=>PLANS.find(p=>p.id===id),pick=id=>KNOWLEDGE.find(x=>x.id===id);
+const normalizeMoveId=id=>window.MOVE_ALIASES?.[id]||id;
+const move=id=>MOVES.find(m=>m.id===normalizeMoveId(id)), course=id=>PLANS.find(p=>p.id===id),pick=id=>KNOWLEDGE.find(x=>x.id===id);
 const copy=obj=>JSON.parse(JSON.stringify(obj)),storeKey='liftday-v1';
-const defaults=()=>({version:1,plan:'mix',minutes:45,edits:{},history:[],favorites:[],notes:{},session:null,measurements:[],skills:{}});
+const defaults=()=>({version:1,plan:'mix',minutes:45,edits:{},templates:[],activeTemplate:null,history:[],favorites:[],notes:{},session:null,measurements:[],skills:{}});
 const esc=s=>String(s??'').replace(/[<>"'&]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const locales=['日','一','二','三','四','五','六'];
 const pad=n=>String(n).padStart(2,'0'),key=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -16,11 +17,36 @@ const link=d=>`<a class="source" href="${esc(d.url)}" target="_blank" rel="noope
 const group=(key,values,selected)=>`<div class="seg">${values.map(([k,t])=>btn(key+':'+k,t,'',`aria-pressed="${selected===k}"`)).join('')}</div>`;
 const timed=m=>['秒','分钟'].includes(m.unit), loaded=m=>!timed(m)&&m.unit!=='自重',qty=m=>timed(m)?m.unit:'次';
 const prescription=s=>`${s.sets>1?s.sets+' 组 × ':''}${s.target} ${qty(move(s.id))}`;
-const logLabel=r=>`${r.kg!=null?(r.id==='fly'?'单侧配重':move(r.id).unit)+' '+r.kg+' kg × ':''}${['dbrow','kickback'].includes(r.id)?'每侧 ':''}${r.count} ${qty(move(r.id))}`;
+const logLabel=r=>`${r.kg!=null?(r.id==='fly'?'单侧配重':move(r.id).unit)+' '+r.kg+' kg × ':''}${['dbrow','kickback'].includes(r.id)?'每侧 ':''}${r.count} ${qty(move(r.id))}${r.rpe!=null?' · RPE '+r.rpe:''}`;
 const valid=(v,min,max)=>Number.isFinite(v)&&v>=min&&v<=max;
 let db=defaults(), storageError=false, toastTimer,editor,screen='home',filter='全部',query='',inspectId='',focusBack;
 let hydrating=true,dirtyBeforeHydrate=false,knowledgeReady=false,knowledgeLoading=null;
 try{const raw=localStorage.getItem(storeKey);if(raw){const old=JSON.parse(raw);if(!validate(old))throw Error('format');db=old}}catch(e){storageError=true}
+function normalizeState(state){
+  if(!Array.isArray(state.templates))state.templates=[];
+  if(typeof state.activeTemplate!=='string')state.activeTemplate=null;
+  return state;
+}
+normalizeState(db);
+function canonicalizeMoveIds(state){
+  const aliases=window.MOVE_ALIASES||{};let changed=false;
+  const canonical=id=>aliases[id]||id;
+  const steps=list=>{if(!Array.isArray(list))return;for(const item of list)if(item?.id&&canonical(item.id)!==item.id){item.id=canonical(item.id);changed=true}};
+  for(const value of Object.values(state.edits||{}))steps(value);
+  for(const template of state.templates||[])steps(template.steps);
+  for(const session of [...(state.history||[]),...(state.session?[state.session]:[])]){
+    steps(session.steps);
+    for(const log of session.logs||[])if(log?.id&&canonical(log.id)!==log.id){log.id=canonical(log.id);changed=true}
+  }
+  const before=state.favorites||[],favorites=[...new Set(before.map(canonical))];
+  if(favorites.length!==before.length||favorites.some((id,i)=>id!==before[i])){state.favorites=favorites;changed=true}
+  for(const key of ['notes','skills']){
+    const values=state[key]||{};
+    for(const id of Object.keys(values))if(canonical(id)!==id){const target=canonical(id);if(!(target in values))values[target]=values[id];delete values[id];changed=true}
+  }
+  return changed;
+}
+let migrationDirty=canonicalizeMoveIds(db);
 const loadScript=src=>new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=src;script.onload=resolve;script.onerror=reject;document.head.appendChild(script)});
 async function ensureKnowledge(){
   if(knowledgeReady)return;
@@ -41,7 +67,8 @@ function save(){
   if(storageError){toast('本机存储异常，更改仅在当前页面生效');return false}
   try{localStorage.setItem(storeKey,JSON.stringify(db));window.LiftdayStore?.save(db);if(hydrating)dirtyBeforeHydrate=true;return true}catch{toast('保存失败，请导出备份并检查存储空间');return false}
 }
-const planKey=()=>db.plan+'-'+db.minutes, steps=()=>db.edits[planKey()]||course(db.plan).variants[db.minutes];
+const currentTemplate=()=>db.activeTemplate?db.templates.find(t=>t.id===db.activeTemplate):null;
+const planKey=()=>db.plan+'-'+db.minutes, steps=()=>currentTemplate()?.steps||db.edits[planKey()]||course(db.plan).variants[db.minutes];
 const mark=`<svg width="32" height="26" viewBox="0 0 38 26" aria-hidden="true"><path fill="currentColor" d="M0 24 10 2h7L7 24zm11 0L21 2h7L18 24zm11 0 7-15h7l-7 15z"/></svg>`;
 function nav(){
   const tabs=[['home','house','今天'],['moves','dumbbell','动作库'],['learn','book-open','知识库'],['history','chart-no-axes-column-increasing','进度']];
@@ -80,19 +107,53 @@ const thumb=id=>`<div class="thumb">${pose(id,1)}</div>`;
 const isFav=id=>db.favorites.includes(id);
 function fav(id){return ib('fav:'+id,'bookmark',isFav(id)?'取消收藏':'收藏','icon fav '+(isFav(id)?'on':''))}
 function home(){
-  const p=course(db.plan), list=steps(), t=db.session;
+  const p=course(db.plan), list=steps(), t=db.session, template=currentTemplate();
+  const displayPlan=template?{...p,name:template.name,tag:'自定义模板',desc:'按你的训练习惯保存的动作安排'}:p;
   const hero=`<div class="hero"><div class="photo" style="background-image:url(./assets/${p.id}.webp)"></div><div class="veil"></div>
-  <div class="kicker"><i></i>${p.tag}${db.edits[planKey()]?' · 已调整':''}</div>
-  <h2>${p.name}</h2><div class="facts"><span>${ic('clock-3',17)}约 ${db.minutes} 分钟</span><span>${ic('list-checks',18)}${list.length} 项训练</span></div>
+  <div class="kicker"><i></i>${displayPlan.tag}${template?'':(db.edits[planKey()]?' · 已调整':'')}</div>
+  <h2>${esc(displayPlan.name)}</h2><div class="facts"><span>${ic('clock-3',17)}约 ${db.minutes} 分钟</span><span>${ic('list-checks',18)}${list.length} 项训练</span></div>
   <div class="heroActions">${btn(t?'resume':'start',ic('play',18)+(t?'继续训练':'开始训练'),'primary lime')}${btn('plans',ic('repeat-2',17)+'换课','ghost white')}</div></div>`;
   app.innerHTML=heading('今日训练',`<span class="date">${ic('calendar-days',18)}${fmt(Date.now())}</span>`)+`<div class="columns"><div class="left">${t?`<div class="notice split"><span>进行中 · ${esc(t.name)}</span>${btn('resume','回到跟练','linkbtn')}</div>`:''}${hero}
   <section class="panel workout"><div class="split"><h2>训练安排</h2>${btn('edit',ic('sliders-horizontal',16)+'调整动作','linkbtn')}</div>
-  <div class="duration"><span>可用时间</span>${group('duration',[30,45,60].map(n=>[n,n+' 分钟']),db.minutes)}</div>
+  ${template?`<div class="duration"><span>模板动作可继续调整</span>${btn('template:manage',ic('layers',16)+'管理模板','linkbtn')}</div>`:`<div class="duration"><span>可用时间</span>${group('duration',[30,45,60].map(n=>[n,n+' 分钟']),db.minutes)}</div>`}
   ${list.map(s=>btn('detail:'+s.id,`${thumb(s.id)}<div class="grow"><h3>${move(s.id).name}</h3><span class="muted">${s.phase} · ${move(s.id).muscle}${s.rest?' · 休息 '+s.rest+' 秒':''}</span></div><span class="rx">${prescription(s)}</span>${ic('chevron-right',17)}`,'exercise')).join('')}
   <div class="guide">${ic('info',17)}<div>${esc(PLAN_GUIDE.text)} ${btn('guide','课程依据','inline')}</div></div></section></div><aside>${weekCard()}${articleFeature()}</aside></div>`;
 }
 function choosePlan(){
-  modal('选择课程',`<p class="muted">每套都可选 30、45 或 60 分钟，也能自定义内容。</p>`+PLANS.map(p=>btn('plan:'+p.id,`<img alt="" src="./assets/${p.id}.webp"><div class="grow"><h3>${p.name}</h3><p>${p.desc}</p></div>${db.plan===p.id?ic('circle-check'):''}`,'choice '+(db.plan===p.id?'selected':''))).join('')+'<p class="muted">切换课程不会改动正在进行的训练。</p>')
+  const active=db.activeTemplate;
+  const templates=db.templates||[];
+  const templateRows=templates.length?templates.map(t=>`<div class="templateRow ${active===t.id?'selected':''}"><button type="button" class="templateMain" data-a="template:use:${t.id}"><span class="grow"><b>${esc(t.name)}</b><small>${t.steps.length} 个动作 · ${t.steps.reduce((n,s)=>n+s.sets,0)} 组</small></span>${active===t.id?ic('circle-check'):''}</button><div class="templateActions">${ib('template:edit:'+t.id,'pencil','编辑模板')}${ib('template:copy:'+t.id,'copy','复制模板')}${ib('template:delete:'+t.id,'trash-2','删除模板')}</div></div>`).join(''):`<p class="muted">还没有自定义模板。你可以从今天的训练安排开始创建。</p>`;
+  modal('选择课程',`<p class="muted">每套都可选 30、45 或 60 分钟，也能自定义内容。</p>`+PLANS.map(p=>btn('plan:'+p.id,`<img alt="" src="./assets/${p.id}.webp"><div class="grow"><h3>${p.name}</h3><p>${p.desc}</p></div>${!active&&db.plan===p.id?ic('circle-check'):''}`,'choice '+(!active&&db.plan===p.id?'selected':''))).join('')+`<div class="rule"></div><div class="split"><h3>我的训练模板</h3>${btn('template:new',ic('plus',17)+'新建','linkbtn')}</div>${templateRows}<p class="muted">切换课程或模板不会改动正在进行的训练。</p>`)
+}
+let templateEditingId='';
+function templateNew(){
+  modal('新建训练模板',`<p class="muted">先给模板起个名字，再从当前训练安排开始编辑。</p><label>模板名称<input id="template-name" type="text" maxlength="40" value="${esc(currentTemplate()?.name||course(db.plan).name+' 模板')}" placeholder="例如：周一上肢力量" required></label><div class="footerActions">${btn('template:create','创建并编辑','primary full')}${btn('close','取消','secondary full')}</div>`)
+}
+function templateCreate(){
+  const input=$('#template-name');if(!input||!input.reportValidity())return;
+  if(db.templates.length>=50)return toast('最多可以保存 50 个训练模板');
+  const name=input.value.trim();if(!name)return;
+  const id='tpl-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
+  db.templates.push({id,name,steps:copy(steps())});db.activeTemplate=id;templateEditingId=id;editor=copy(db.templates.at(-1).steps);save();editView();
+}
+function templateEdit(id){
+  const t=db.templates.find(x=>x.id===id);if(!t)return;templateEditingId=id;editor=copy(t.steps);editView();
+}
+function templateUse(id){
+  if(!db.templates.some(x=>x.id===id))return;db.activeTemplate=id;save();shut();home();toast('已应用训练模板');
+}
+function templateCopy(id){
+  const t=db.templates.find(x=>x.id===id);if(!t)return;
+  if(db.templates.length>=50)return toast('最多可以保存 50 个训练模板');
+  const copyId='tpl-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
+  db.templates.push({id:copyId,name:t.name.slice(0,37)+' 副本',steps:copy(t.steps)});save();choosePlan();toast('已复制训练模板');
+}
+function templateDelete(id){
+  const t=db.templates.find(x=>x.id===id);if(!t)return;
+  modal('删除训练模板',`<p>确定删除「${esc(t.name)}」吗？已保存的训练记录不会受影响。</p>${btn('template:confirm-delete:'+id,'确认删除','linkbtn red full')}${btn('close','取消','secondary full')}`)
+}
+function templateConfirmDelete(id){
+  const index=db.templates.findIndex(x=>x.id===id);if(index<0)return;db.templates.splice(index,1);if(db.activeTemplate===id)db.activeTemplate=null;if(templateEditingId===id)templateEditingId='';save();choosePlan();toast('已删除训练模板');
 }
 function guide(){modal('课程依据',`<p>${esc(PLAN_GUIDE.text)}</p><p>组数、次数和时长是可调整的模板，包含换器械与休息的预计时间。调整动作后，实际用时会有变化。</p>${[PLAN_GUIDE,...PLAN_GUIDE.references].map(link).join('')}`)}
 function chooseMoves(mode,index){
@@ -106,10 +167,11 @@ function newItem(id,base){
 }
 function numberInput(id,title,value,min,max,step=1){return `<label>${title}<input type="number" id="${id}" value="${value}" inputmode="${step===1?'numeric':'decimal'}" min="${min}" max="${max}" step="${step}" required></label>`}
 function editView(scroll=0){
-  modal('调整训练安排',`<p class="muted">仅更改「${course(db.plan).name}」${db.minutes} 分钟版。可用上下按钮排序。</p>
+  const editingTemplate=db.templates.find(t=>t.id===templateEditingId);
+  modal(editingTemplate?'编辑训练模板':'调整训练安排',`${editingTemplate?`<label>模板名称<input id="template-name-edit" type="text" maxlength="40" value="${esc(editingTemplate.name)}" required></label>`:`<p class="muted">仅更改「${course(db.plan).name}」${db.minutes} 分钟版。可用上下按钮排序。</p>`}<p class="muted">可用上下按钮排序；每个动作都能设置组数、目标次数和组间休息。</p>
   <form id="editForm">${editor.map((s,i)=>`<div class="editStep"><div class="split"><h3>${i+1}. ${move(s.id).name}</h3><div class="row tight">${i?ib('arrange:up:'+i,'chevron-up','上移'):''}${i<editor.length-1?ib('arrange:down:'+i,'chevron-down','下移'):''}${ib('choose:'+i,'repeat-2','换动作')}${editor.length>1?ib('arrange:remove:'+i,'trash-2','移除动作'):''}</div></div><div class="inputs">${numberInput('sets'+i,'组数',s.sets,1,20)}${numberInput('target'+i,'每组'+qty(move(s.id)),s.target,1,3600)}${numberInput('rest'+i,'休息（秒）',s.rest,0,1800)}</div></div>`).join('')}
   ${editor.length<40?btn('add',ic('plus',17)+'添加动作','secondary full'):''}
-  <div class="footerActions">${btn('defaultPlan','恢复默认','linkbtn')}${btn('savePlan','保存安排','primary')}</div></form>`,true);
+  <div class="footerActions">${btn('defaultPlan',editingTemplate?'导入当前课程动作':'恢复默认','linkbtn')}${btn('savePlan',editingTemplate?'保存模板':'保存安排','primary')}</div></form>`,true);
   $('.sheet').scrollTop=scroll;
 }
 function readEditor(){
@@ -171,6 +233,11 @@ function editArrange(mode,i){
 function updateDraft(input){
   if(!db.session?.draft)return;
   const {id,value,valueAsNumber:n}=input;
+  if(id==='rpe'){
+    const selected=Number(value);
+    if(value===''||(input.validity.valid&&Number.isInteger(selected)&&selected>=1&&selected<=10)){db.session.draft.rpe=value===''?'':selected;save()}
+    return;
+  }
   if(id==='kg'&&value==='')db.session.draft.kg='';
   else if(input.validity.valid&&Number.isFinite(n))db.session.draft[id]=n;
   else return;
@@ -198,7 +265,7 @@ function act(button){
   switch(a){
     case 'nav':return go(b);
     case 'resume':if($('#note'))noteSave();return go(s?'train':'home');
-    case 'close':return shut();
+    case 'close':if($('#editForm'))templateEditingId='';return shut();
     case 'settings':return settings();
     case 'checkUpdate':return checkUpdate();
     case 'applyUpdate':return applyUpdate();
@@ -207,8 +274,18 @@ function act(button){
     case 'restore':return confirmRestore();
     case 'prog':return progressAction(a,b,c);
     case 'plans':return choosePlan();
-    case 'plan':db.plan=b;save();shut();return home();
+    case 'plan':db.plan=b;db.activeTemplate=null;save();shut();return home();
     case 'duration':db.minutes=Number(b);save();return home();
+    case 'template':
+      if(b==='new')return templateNew();
+      if(b==='create')return templateCreate();
+      if(b==='manage')return choosePlan();
+      if(b==='use')return templateUse(c);
+      if(b==='edit')return templateEdit(c);
+      if(b==='copy')return templateCopy(c);
+      if(b==='delete')return templateDelete(c);
+      if(b==='confirm-delete')return templateConfirmDelete(c);
+      return;
     case 'guide':return guide();
     case 'detail':return detail(b);
     case 'read':return article(b);
@@ -218,12 +295,19 @@ function act(button){
     case 'single':noteSave();return begin(b);
     case 'filter':filter=b;button.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===button));return updateResults();
     case 'clear':filter='全部';query='';return library();
-    case 'edit':editor=copy(steps());return editView();
+    case 'edit':templateEditingId='';editor=copy(steps());return editView();
     case 'editBack':return editView(previewScroll);
     case 'add':case 'choose':if(!readEditor())return;previewScroll=$('.sheet').scrollTop;return chooseMoves(a,Number(b));
     case 'arrange':return editArrange(b,Number(c));
     case 'savePlan':
       if(!readEditor())return;
+      if(templateEditingId){
+        const target=db.templates.find(t=>t.id===templateEditingId),name=$('#template-name-edit');
+        if(!target||!name||!name.reportValidity())return;
+        const clean=name.value.trim();if(!clean)return toast('请填写模板名称');
+        target.name=clean;target.steps=copy(editor);db.activeTemplate=target.id;
+        const ok=save();templateEditingId='';shut();home();if(ok)toast('训练模板已保存');return;
+      }
       if(JSON.stringify(editor)===JSON.stringify(course(db.plan).variants[db.minutes]))delete db.edits[planKey()];
       else db.edits[planKey()]=copy(editor);
       {const ok=save();shut();home();if(ok)toast('训练安排已保存')}return;
@@ -231,6 +315,12 @@ function act(button){
     case 'use':return chooseAlt(b,c,Number(d));
     case 'start':return begin();
     case 'swap':return chooseMoves('swap');
+    case 'copyLast':{
+      const st=activeStep();if(!st)return;
+      const last=s.logs.slice().reverse().find(l=>!l.skip&&l.id===st.id)||previous(st.id);
+      if(!last)return toast('还没有可复制的上一组');
+      s.draft={kg:last.kg??'',count:last.count,rpe:last.rpe??''};save();train();toast('已复制上一组数据');return
+    }
     case 'inc':case 'dec':{
       const input=$('#'+b);if(!input)return;
       input.value=+Math.max(+input.min,Math.min(+input.max,(input.valueAsNumber||0)+(a==='inc'?1:-1)*Number(input.dataset.step))).toFixed(3);
@@ -266,13 +356,14 @@ document.addEventListener('input',e=>{
   else if(['kg','count'].includes(e.target.id))updateDraft(e.target)
   else if(e.target.id==='food-grams')updateFoodCalc()
 });
+document.addEventListener('change',e=>{if(e.target.id==='rpe')updateDraft(e.target)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')shut()});
 document.addEventListener('submit',e=>e.preventDefault());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();if(screen==='home'&&!layer.innerHTML)home()}});
-window.addEventListener('storage',e=>{if(e.key!==storeKey||!e.newValue)return;try{const newer=JSON.parse(e.newValue);if(validate(newer)){db=newer;shut();render()}}catch{}});
+window.addEventListener('storage',e=>{if(e.key!==storeKey||!e.newValue)return;try{const newer=JSON.parse(e.newValue);if(validate(newer)){db=normalizeState(newer);migrationDirty=canonicalizeMoveIds(db);shut();render();if(migrationDirty)save()}}catch{}});
 setupImport();render();setInterval(tick,500);enableOffline();
 window.LiftdayStore?.load().then(restored=>{
   if(!hydrating||dirtyBeforeHydrate||!restored||!validate(restored))return;
-  db=restored;storageError=false;render();
-}).catch(()=>{}).finally(()=>{hydrating=false});
+  db=normalizeState(restored);migrationDirty=canonicalizeMoveIds(db);storageError=false;render();
+}).catch(()=>{}).finally(()=>{hydrating=false;if(migrationDirty)save()});
 

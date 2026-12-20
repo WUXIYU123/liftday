@@ -11,6 +11,62 @@ const progDuration=ms=>{
   return seconds<60?`${seconds} 秒`:`${Math.floor(seconds/60)} 分 ${seconds%60} 秒`;
 };
 const progBodyFields={kg:['体重','kg'],waist:['腰围','cm']};
+const progStrengthLog=(session,log)=>session.steps?.[log.pos]?.phase==='力量';
+const progLoadedSet=l=>Number.isFinite(l?.kg)&&l.kg>0&&Number.isFinite(l?.count)&&l.count>0;
+const progVolume=l=>progLoadedSet(l)?l.kg*l.count:0;
+const progE1RM=l=>progLoadedSet(l)&&l.count<=30?l.kg*(1+l.count/30):0;
+function progWeekStart(ts){
+  const d=new Date(ts);d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d;
+}
+function progWeekStats(start){
+  const end=new Date(start);end.setDate(end.getDate()+7);
+  const out={start:+start,end:+end,sessions:0,sets:0,planned:0,volume:0,cardio:0};
+  for(const s of db.history){
+    if(!(s.end>=out.start&&s.end<out.end))continue;
+    out.sessions++;
+    out.planned+=(s.steps||[]).reduce((n,step)=>{
+      const plannedMove=move(step.id);return n+(step.phase==='力量'&&plannedMove&&plannedMove.unit!=='分钟'?(Number(step.sets)||0):0)
+    },0);
+    for(const l of progDone(s)){
+      const m=move(l.id);if(!m||!progStrengthLog(s,l))continue;
+      if(m.unit==='分钟')out.cardio+=Number(l.count)||0;
+      else {out.sets++;out.volume+=progVolume(l)}
+    }
+  }
+  out.rate=out.planned?Math.min(100,Math.round(out.sets/out.planned*100)):0;
+  return out;
+}
+function progOverviewStats(){
+  const best=new Map(),now=Date.now(),since=now-28*86400000;
+  let sessions=0,sets=0,volume=0,cardio=0,planned=0;
+  for(const s of db.history){
+    if(s.end<since)continue;
+    sessions++;planned+=(s.steps||[]).reduce((n,step)=>{
+      const plannedMove=move(step.id);return n+(step.phase==='力量'&&plannedMove&&plannedMove.unit!=='分钟'?(Number(step.sets)||0):0)
+    },0);
+    for(const l of progDone(s)){
+      const m=move(l.id);if(!m||!progStrengthLog(s,l))continue;
+      if(m.unit==='分钟'){cardio+=Number(l.count)||0;continue}
+      sets++;volume+=progVolume(l);
+      if(!progLoadedSet(l))continue;
+      const e1rm=progE1RM(l),old=best.get(m.id);
+      if(!old||e1rm>old.e1rm)best.set(m.id,{id:m.id,name:m.name,kg:l.kg,count:l.count,e1rm});
+    }
+  }
+  return {sessions,sets,volume,cardio,rate:planned?Math.min(100,Math.round(sets/planned*100)):0,best:[...best.values()].sort((a,b)=>b.e1rm-a.e1rm)};
+}
+function progOverview(){
+  const stats=progOverviewStats(),weeks=Array.from({length:6},(_,i)=>{const d=progWeekStart(Date.now());d.setDate(d.getDate()-(5-i)*7);return progWeekStats(d)});
+  const maxSets=Math.max(1,...weeks.map(w=>w.sets));
+  const cards=[['近 4 周',stats.sessions,'次训练'],['完成力量组',stats.sets,'组'],['训练容量',Math.round(stats.volume).toLocaleString('zh-CN'),'kg·次'],['计划达成',stats.rate+'%','完成率']];
+  const best=stats.best.slice(0,4);
+  return `<section class="panel pg-box pg-overview">${progHeading('训练概览','<span class="pg-caption">近 4 周</span>')}
+  <div class="pg-metrics">${cards.map(([label,value,unit])=>`<div class="pg-metric"><span>${label}</span><strong>${value}<small>${unit}</small></strong></div>`).join('')}</div>
+  <div class="pg-week-head"><h3>每周完成组数</h3><span class="pg-caption">最近 6 周</span></div>
+  <div class="pg-week-chart" role="img" aria-label="最近六周力量组数趋势">${weeks.map(w=>`<div class="pg-week-col"><b>${w.sets||0}</b><span><i style="height:${Math.max(w.sets?8:2,Math.round(w.sets/maxSets*100))}%"></i></span><small>${progDate(w.start).slice(5)}</small></div>`).join('')}</div>
+  ${best.length?`<div class="pg-week-head"><h3>个人最佳（估算 1RM）</h3><span class="pg-caption">Epley 估算</span></div><div class="pg-bests">${best.map(x=>`<div class="pg-best"><span><b>${esc(x.name)}</b><small>${x.kg} kg × ${x.count} 次</small></span><strong>${Math.round(x.e1rm*10)/10}<small> kg</small></strong></div>`).join('')}</div>`:'<p class="pg-note">完成带重量和次数的力量组后，这里会显示个人最佳。</p>'}
+  <p class="pg-caption">容量只统计同时有重量和次数的力量组；自重、计时和有氧动作单独统计，不与负重容量混算。</p></section>`;
+}
 function progHeading(label,action=''){
   return `<div class="split pg-head"><h2>${esc(label)}</h2>${action}</div>`;
 }
@@ -92,7 +148,7 @@ function progBody(){
 }
 function historyView(){
   app.innerHTML=heading('训练进度',btn('prog:measure',ic('scale',18)+'记身体数据','linkbtn'))+`<div class="pg-layout">
-  <div class="pg-main">${progList()}${progExercise()}</div><div class="pg-side">${weekCard()}${progMuscles()}${progBody()}</div></div>`;
+  <div class="pg-main">${progOverview()}${progList()}${progExercise()}</div><div class="pg-side">${weekCard()}${progMuscles()}${progBody()}</div></div>`;
 }
 function review(index,justFinished=false){
   const s=db.history[index];if(!s)return;

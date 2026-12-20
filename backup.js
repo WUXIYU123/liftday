@@ -27,7 +27,8 @@
     for (const log of s.logs) {
       if (!record(log) || !exercise(log.id) || !integer(log.pos, 0, s.steps.length - 1)
           || typeof log.skip !== 'boolean' || !integer(log.count, 1, 3600)
-          || !(log.kg === null || range(log.kg, 0, 1500)) || !timestamp(log.at)) return false;
+          || !(log.kg === null || range(log.kg, 0, 1500))
+          || !(log.rpe == null || integer(log.rpe, 1, 10)) || !timestamp(log.at)) return false;
       recorded[log.pos] = log.skip ? Infinity : recorded[log.pos] + 1;
     }
     if (finished) return true;
@@ -39,11 +40,21 @@
         || (t.mode === 'rest' && !s.logs.length))) return false;
     const d = s.draft;
     if (d == null) return !active;
-    return record(d) && integer(d.count, 1, 3600) && (d.kg === '' || range(d.kg, 0, 1500));
+    return record(d) && integer(d.count, 1, 3600) && (d.kg === '' || range(d.kg, 0, 1500))
+      && (d.rpe == null || d.rpe === '' || integer(d.rpe, 1, 10));
   }
 
   function validate(d) {
+    const templates = d?.templates ?? [];
+    const activeTemplate = d?.activeTemplate ?? null;
+    const templateIds = new Set();
+    const templatesValid = Array.isArray(templates) && templates.length <= 50 && templates.every(t => {
+      if (!record(t) || !/^tpl-[a-z0-9-]{1,60}$/.test(t.id) || templateIds.has(t.id)
+          || !text(t.name, 40) || !t.name.trim() || !steps(t.steps)) return false;
+      templateIds.add(t.id);return true;
+    });
     return !!(record(d) && d.version === 1 && typeof d.plan === 'string' && course(d.plan)
+      && templatesValid && (activeTemplate === null || (typeof activeTemplate === 'string' && templateIds.has(activeTemplate)))
       && [30, 45, 60].includes(d.minutes)
       && isMap(d.edits, (k, list) => {
         const parts = /^([a-z]+)-(30|45|60)$/.exec(k);
@@ -117,6 +128,8 @@
   function confirmRestore() {
     if (!pending) return toast('请重新选择备份文件');
     try {
+      pending = normalizeState(pending);
+      migrationDirty = canonicalizeMoveIds(pending);
       // localStorage.setItem replaces its value atomically. Keep the in-memory state on failure.
       localStorage.setItem(storeKey, JSON.stringify(pending));
       window.LiftdayStore?.save(pending);

@@ -60,7 +60,11 @@
   }));
   (window.MOVES || []).forEach(m => {
     const slug = strictCuratedVideo[m.id];
-    if(slug)m.video = {url:`./assets/exercises/${slug}.mp4`, sourcePath:`media/video/${slug}.mp4`, sourceCommit:SOURCE_COMMIT, sourceKind:'cc0-local'};
+    if(slug){
+      m.slug = slug;
+      m.posterUrl = `./assets/exercises/${slug}.webp`;
+      m.video = {url:`./assets/exercises/${slug}.mp4`, posterUrl:m.posterUrl, sourcePath:`media/video/${slug}.mp4`, sourceCommit:SOURCE_COMMIT, sourceKind:'cc0-local'};
+    }
     const query = mainlandSearch[m.id] || m.name;
     m.videoSearchUrl = bilibiliSearch(query);
   });
