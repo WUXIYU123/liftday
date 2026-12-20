@@ -16,8 +16,8 @@
   };
   const mainlandSearch = {
     press:'坐姿推胸机', ilbph:'Hammer Strength IL-BPH 横握把 推胸', pushup:'跪姿俯卧撑', dbrow:'单臂哑铃划船 平凳支撑',
-    legpress:'坐姿腿举机 调节', squat:'徒手深蹲', shoulder:'坐姿器械推肩', fly:'站姿绳索夹胸 龙门架',
-    biceps:'站姿哑铃弯举', triceps:'绳索绳把下压 三头肌', kickback:'俯身哑铃臂屈伸', hinge:'哑铃罗马尼亚硬拉',
+    legpress:'坐姿腿举机', squat:'徒手深蹲', shoulder:'坐姿推肩机', fly:'站姿绳索夹胸 龙门架',
+    biceps:'站姿哑铃弯举', triceps:'绳索下压 三头肌', kickback:'俯身哑铃臂屈伸', hinge:'哑铃罗马尼亚硬拉',
     plank:'前臂平板支撑', treadmill:'跑步机 步行 安全 使用', bike:'直立健身车 座椅 调节 骑行'
   };
   const muscleZh = {
