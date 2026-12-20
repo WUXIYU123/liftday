@@ -2,7 +2,7 @@
 // The progress screen only derives statistics from completed sessions.
 // Session steps may repeat, or be substituted midway through a set.
 'use strict';
-let progressMoveID='',progressField='kg',progressLimit=6;
+let progressMoveID='',progressField='kg',progressLimit=6,nutritionDay='';
 const progDate=(ts)=>new Date(ts).toLocaleDateString('zh-CN',{year:'numeric',month:'numeric',day:'numeric'});
 const progTime=(ts)=>new Date(ts).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false});
 const progDone=s=>s.logs.filter(l=>!l.skip);
@@ -165,7 +165,18 @@ function nutritionState(){
   if(!Array.isArray(db.nutrition.logs))db.nutrition.logs=[];
   return db.nutrition;
 }
-function nutritionTotals(day=key(new Date())){
+function nutritionSelectedDay(){return nutritionDay||key(new Date())}
+function nutritionDayLabel(day){
+  const today=key(new Date());
+  return day===today?'今天':fmt(new Date(day+'T12:00:00').getTime(),false);
+}
+function nutritionShift(delta){
+  const current=nutritionSelectedDay(),date=new Date(current+'T12:00:00');date.setDate(date.getDate()+delta);
+  const next=key(date),today=key(new Date());
+  if(next>today)return;
+  nutritionDay=next;historyView();
+}
+function nutritionTotals(day=nutritionSelectedDay()){
   const state=nutritionState(),totals={kcal:0,protein:0,carbs:0,fat:0,fiber:0,sodium:0};
   const rows=state.logs.filter(row=>row.day===day);
   for(const row of rows){
@@ -178,11 +189,12 @@ function nutritionTotals(day=key(new Date())){
 }
 function nutritionProgress(value,target){return target>0?Math.min(100,Math.round(value/target*100)):0}
 function nutritionCard(){
-  const state=nutritionState(),day=key(new Date()),data=nutritionTotals(day),target=state.targets;
+  const state=nutritionState(),day=nutritionSelectedDay(),today=key(new Date()),data=nutritionTotals(day),target=state.targets;
   if(!window.NUTRITION)return `<section class="panel pg-box"><div class="split pg-head"><h2>每日营养</h2><span class="pg-caption">本地记录</span></div><p class="pg-note">本地食物参考暂时不可用，请联网后重试。</p><div class="nutritionActions">${btn('prog:nutritionAdd',ic('plus',16)+'重试加载','secondary')}${btn('prog:nutritionTargets',ic('sliders-horizontal',16)+'设置目标','linkbtn')}</div></section>`;
   const fields=[['kcal','热量','千卡'],['protein','蛋白质','克'],['carbs','碳水','克'],['fat','脂肪','克']];
   const rows=data.rows.slice().reverse().slice(0,4).map(row=>{const item=nutritionById(row.foodId),value=calculateNutrition(item,row.grams);return item&&value?`<div class="nutri-row"><span><b>${esc(item.food)}</b><small>${esc(row.meal)} · ${row.grams} 克</small></span><strong>${Math.round(value.kcal||0)} kcal</strong>${btn('prog:nutritionDelete:'+row.id,ic('trash-2',15),'icon','aria-label="删除饮食记录"')}</div>`:''}).join('');
-  return `<section class="panel pg-box nutritionBox"><div class="split pg-head"><h2>每日营养</h2><span class="pg-caption">${day}</span></div><div class="nutritionMetrics">${fields.map(([field,label,unit])=>`<div class="nutritionMetric"><div class="split"><span>${label}</span><b>${Math.round(data.totals[field]*10)/10}<small> / ${target[field]||'—'} ${unit}</small></b></div><span class="nutritionTrack"><i style="width:${nutritionProgress(data.totals[field],target[field])}%"></i></span></div>`).join('')}</div>${rows||'<p class="pg-note">今天还没有饮食记录。</p>'}<div class="nutritionActions">${btn('prog:nutritionAdd',ic('plus',16)+'记录食物','secondary')}${btn('prog:nutritionTargets',ic('sliders-horizontal',16)+'设置目标','linkbtn')}</div></section>`;
+  const previous=btn('prog:nutritionPrev',ic('chevron-left',16),'icon','aria-label="前一天"'),next=btn('prog:nutritionNext',ic('chevron-right',16),'icon','aria-label="后一天"'+(day===today?' disabled':'')),todayButton=day===today?'':btn('prog:nutritionToday','回到今天','linkbtn');
+  return `<section class="panel pg-box nutritionBox"><div class="split pg-head"><h2>每日营养</h2><span class="pg-caption">${nutritionDayLabel(day)}</span></div><div class="nutritionDayNav">${previous}<b>${day}</b>${next}${todayButton}</div><div class="nutritionMetrics">${fields.map(([field,label,unit])=>`<div class="nutritionMetric"><div class="split"><span>${label}</span><b>${Math.round(data.totals[field]*10)/10}<small> / ${target[field]||'—'} ${unit}</small></b></div><span class="nutritionTrack"><i style="width:${nutritionProgress(data.totals[field],target[field])}%"></i></span></div>`).join('')}</div>${rows||'<p class="pg-note">这一天还没有饮食记录。</p>'}<div class="nutritionActions">${btn('prog:nutritionAdd',ic('plus',16)+'记录食物','secondary')}${btn('prog:nutritionTargets',ic('sliders-horizontal',16)+'设置目标','linkbtn')}</div></section>`;
 }
 function nutritionFoodOptions(query=''){
   const q=query.trim().toLowerCase();
@@ -191,7 +203,8 @@ function nutritionFoodOptions(query=''){
 }
 function nutritionAddModal(){
   if(!window.NUTRITION)return toast('食物数据尚未加载，请联网后重试');
-  modal('记录饮食',`<div class="nutritionForm"><label>日期<input id="nutrition-day" type="date" value="${key(new Date())}" max="${key(new Date())}" required></label><label>餐次<select id="nutrition-meal"><option>早餐</option><option>午餐</option><option>晚餐</option><option>加餐</option></select></label><label>搜索食物<input id="nutrition-food-query" type="search" placeholder="例如：鸡胸、米饭、牛奶"></label><label>食物<select id="nutrition-food" size="5">${nutritionFoodOptions()}</select></label><label>食用重量（克）<input id="nutrition-grams" type="number" min="1" max="5000" step="1" value="100" required></label><div id="nutrition-preview" class="nutritionPreview"></div><p class="pg-error" id="nutrition-error"></p>${btn('prog:nutritionSave','保存记录','primary full')}${btn('close','取消','secondary full')}</div>`,true);
+  const day=nutritionSelectedDay(),today=key(new Date());
+  modal('记录饮食',`<div class="nutritionForm"><label>日期<input id="nutrition-day" type="date" value="${day}" max="${today}" required></label><label>餐次<select id="nutrition-meal"><option>早餐</option><option>午餐</option><option>晚餐</option><option>加餐</option></select></label><label>搜索食物<input id="nutrition-food-query" type="search" placeholder="例如：鸡胸、米饭、牛奶"></label><label>食物<select id="nutrition-food" size="5">${nutritionFoodOptions()}</select></label><label>食用重量（克）<input id="nutrition-grams" type="number" min="1" max="5000" step="1" value="100" required></label><div id="nutrition-preview" class="nutritionPreview"></div><p class="pg-error" id="nutrition-error"></p>${btn('prog:nutritionSave','保存记录','primary full')}${btn('close','取消','secondary full')}</div>`,true);
   updateNutritionPreview();
 }
 function updateNutritionPreview(){
@@ -208,7 +221,7 @@ function nutritionSave(){
   if(!day||!day.reportValidity()||!grams.reportValidity()||!food.value)return;
   const item=nutritionById(food.value),value=calculateNutrition(item,grams.valueAsNumber);if(!item||!value){error.textContent='请选择食物并填写有效重量。';return}
   nutritionState().logs.push({id:'nut-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6),day:day.value,meal:meal.value,foodId:item.id,grams:grams.valueAsNumber});
-  const ok=save();shut();historyView();if(ok!==false)toast('已记录饮食');
+  nutritionDay=day.value;const ok=save();shut();historyView();if(ok!==false)toast('已记录饮食');
 }
 function nutritionTargetSave(){
   const state=nutritionState(),fields=['kcal','protein','carbs','fat'];
@@ -285,6 +298,9 @@ function progressAction(a,b,c){
     case 'measurements':progMeasurements();break;
     case 'saveMeasurement':progSaveMeasurement(i);break;
     case 'nutritionAdd':ensureNutrition().then(nutritionAddModal).catch(()=>toast('食物数据加载失败，请联网后重试'));break;
+    case 'nutritionPrev':nutritionShift(-1);break;
+    case 'nutritionNext':nutritionShift(1);break;
+    case 'nutritionToday':nutritionDay=key(new Date());historyView();break;
     case 'nutritionTargets':nutritionTargetModal();break;
     case 'nutritionSave':nutritionSave();break;
     case 'nutritionTargetSave':nutritionTargetSave();break;
