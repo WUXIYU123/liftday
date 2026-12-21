@@ -320,7 +320,7 @@ function settings(){
     <div class="rule"></div><h3>备份与恢复</h3><p>记录仅保存在当前浏览器或已安装的 App 中。换设备、清理网站数据、删除图标或从浏览器切到桌面版前请导出备份。备份包含你的个人记录，请妥善保管。</p>
     ${btn('export',ic('download',18)+'导出 JSON 备份','primary full')}${btn('import',ic('upload',18)+'从备份恢复','secondary full')}
     <div class="rule"></div><h3>内容与安全</h3><p>课程供健康成年人参考。图示为简化动作，请先核对器械型号与现场说明。若有伤病或拿不准动作，请咨询专业人员。如感到胸痛、头晕或其他不适，请立即停止训练并按需就医。</p><div class="safetyStatus"><span>${esc(safetyText)}</span>${btn('safety:reset','重新自查','linkbtn')}</div>
-    ${btn('guide','课程依据与参考资料','linkbtn')}<p class="caption">动作库含 146 个去重动作，其中 121 个 CC0-1.0 补充动作完成来源映射；118 个显示同名真人首帧，3 个已确认错配的封面和视频停用并显示待补状态。13 个精编动作已接入严格匹配真人素材，剩余 12 个精编动作仍显示“真人封面待补”，不使用近似动画冒充。视频只在动作详情中加载，不进入离线缓存。知识库含研究速读和 USDA SR Legacy 2018 食物参考，进度页还可以记录每日饮食并按热量、蛋白质、碳水和脂肪目标查看当天汇总。营养数据仅作通用参考，不是医疗或个体化处方。</p><p class="caption">动作封面优先使用与动作视频同一来源的真人首帧；已抽查发现错配时会停用素材。界面图标采用 Lucide。外部参考资料需联网查看。</p><p class="caption">应用会在联网时检查更新，新版可在这里立即切换。</p>${btn(waitingUpdate?'applyUpdate':'checkUpdate',ic(waitingUpdate?'download':'refresh-cw',16)+(waitingUpdate?'立即更新':'检查更新'),'secondary full','id="updateAction"')}`)
+    ${btn('guide','课程依据与参考资料','linkbtn')}<p class="caption">动作库含 146 个去重动作，其中 121 个 CC0-1.0 补充动作完成来源映射；118 个显示同名真人首帧，3 个已确认错配的封面和视频停用并显示待补状态。13 个精编动作已接入严格同动作视频，另有 9 个精编动作已补严格匹配真人封面但暂未内置视频，剩余 3 个精编动作仍显示“真人封面待补”，不使用近似动画冒充。视频只在动作详情中加载，不进入离线缓存。知识库含研究速读和 USDA SR Legacy 2018 食物参考，进度页还可以记录每日饮食并按热量、蛋白质、碳水和脂肪目标查看当天汇总。营养数据仅作通用参考，不是医疗或个体化处方。</p><p class="caption">动作封面优先使用已核验的同动作真人素材；只有图片的动作会标注“严格匹配真人封面”，来源页见动作详情和素材记录。已抽查发现错配时会停用素材。界面图标采用 Lucide。外部参考资料需联网查看。</p><p class="caption">应用会在联网时检查更新，新版可在这里立即切换。</p>${btn(waitingUpdate?'applyUpdate':'checkUpdate',ic(waitingUpdate?'download':'refresh-cw',16)+(waitingUpdate?'立即更新':'检查更新'),'secondary full','id="updateAction"')}`)
 }
 function cacheText(){return waitingUpdate?'新版本已下载，点击“立即更新”即可切换':offlineReady?'离线内容已就绪':'离线内容尚未就绪，请保持联网'}
 function showCache(){
@@ -509,6 +509,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{
   if(e.target.id==='query'){query=e.target.value;updateResults()}
   else if(['kg','count'].includes(e.target.id))updateDraft(e.target)
+  else if(e.target.id?.startsWith('rm-'))updateRmCalculator()
   else if(e.target.id==='food-grams')updateFoodCalc()
   else if(e.target.id==='nutrition-food-query'){const select=$('#nutrition-food');if(select){select.innerHTML=nutritionFoodOptions(e.target.value);updateNutritionPreview()}}
   else if(e.target.id==='nutrition-grams')updateNutritionPreview()

@@ -74,6 +74,7 @@ function videoStatus(m){
   if(m.videoStatus==='strict-match')return '<span class="videoBadge verified">严格同动作视频</span>';
   if(m.videoStatus==='licensed-local')return '<span class="videoBadge verified">授权同动作视频</span>';
   if(m.videoStatus==='local-source')return '<span class="videoBadge verified">内置动作视频</span>';
+  if(m.coverOnly)return '<span class="videoBadge verified">严格匹配真人封面</span>';
   if(m.videoStatus==='source-mismatch')return '<span class="videoBadge pending">来源素材不匹配 · 已停用</span>';
   if(m.videoStatus==='mainland-external')return '<span class="videoBadge external">B站中文教学（外部）</span>';
   return '<span class="videoBadge search">暂无内置视频 · B 站中文搜索</span>';
@@ -100,6 +101,7 @@ function educationMarkup(m){
   const fits=e.individualFit||[];
   const safety=e.safety||{};
   const evidence=e.evidence||[];
+  const referenceBasis=e.referenceBasis||[];
   const level=e.contentLevel==='curated'?'精编教学摘要 · 已核对':e.contentLevel==='curated-draft'?'结构化教学草案 · 待复核':'来源字段整理 · 待逐项人工复核';
   return `<section class="educationPanel">
     <div class="educationHeader"><h3>动作要点</h3><span class="educationLevel ${e.contentLevel==='curated-draft'?'draft':''}">${esc(level)}</span></div>
@@ -123,6 +125,7 @@ function educationMarkup(m){
       ['停止信号',safety.stop],['器械检查',safety.setupCheck]
     ].filter(([,text])=>text), ([label,text])=>`${label}：${text}`)}</ul></div>`:''}
     ${evidence.length?`<div class="educationSources"><span>依据与适用范围：</span>${evidence.map(item=>`<div class="educationSourceItem"><a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${esc(item.title||item.sourceId)}</a><small>${esc(item.claimScope||'该来源的适用范围尚未说明。')}</small></div>`).join('')}<small>动作文案为应用自写摘要；来源不会自动为未标明范围的建议背书。</small></div>`:''}
+    ${referenceBasis.length?`<details class="educationReferences"><summary>本地教材依据与定位</summary><div class="educationReferenceList">${referenceBasis.map(item=>`<div class="educationReferenceItem"><strong>${esc(item.title||item.sourceId)}</strong><span>${esc(item.locator||'定位待补')}</span><small>${esc(item.claimScope||'仅作背景参考。')}</small></div>`).join('')}</div><small>开发时根据本地工作区教材核对；公开版本只展示书名、章节和页码摘要，不包含 PDF，也不复制教材原文。</small></details>`:''}
   </section>`;
 }
 function feedbackRecords(){
@@ -156,7 +159,7 @@ function detail(id){
   const m=move(id);inspectId=id;
   const videoSourceNote=m.video?.sourceKind==='licensed-local' ? `动作演示（无声）· ${esc(m.video.sourceName||'授权来源')} · ${esc(m.video.license||'授权素材')}。来源页：<a href="${esc(m.video.sourceUrl||'#')}" target="_blank" rel="noopener noreferrer">查看来源</a>。视频已随应用同源托管，不进入离线缓存。` : '动作循环演示（无声）· Workout Free Videos · CC0-1.0。视频已随应用同源托管，不进入离线缓存。';
   const video=m.video?.url?`<div class="exerciseVideo">${videoStatus(m)}<video controls muted playsinline preload="metadata" ${m.posterUrl?`poster="${esc(m.posterUrl)}"`:m.slug?`poster="${esc(`./assets/exercises/${m.slug}.webp`)}"`:''} src="${esc(m.video.url)}"></video><p class="caption">${videoSourceNote}</p>${m.videoSearchUrl?`<a class="secondary full videoLink" href="${esc(m.videoSearchUrl)}" target="_blank" rel="noopener noreferrer">去 B 站找中文教学</a>`:''}</div>`:
-    `<div class="videoMissing">${videoStatus(m)}${m.videoStatus==='source-mismatch'?`<b>原来源素材与动作不匹配，已暂时停用</b><p>该条目的视频或首帧未演示动作名称所描述的器械/设置。已移除素材展示，等待真正匹配的来源。</p>`:m.mainlandVideo?`<b>已找到 B 站外部教学链接</b><p>这是中国大陆 B 站的外部中文教学页，未下载到应用内。播放受设备网络、地区和视频状态影响，请打开后核对动作名称、器械型号和姿势。</p><a class="secondary full videoLink externalVideoLink" href="${esc(m.mainlandVideo.url)}" target="_blank" rel="noopener noreferrer">打开 B 站：${esc(m.mainlandVideo.title)}</a>`:`<b>暂无已核验的内置视频</b><p>这张动作卡暂未找到与动作、器械和姿势完全一致的短片。打开 B 站搜索结果后，请核对动作名称、器械型号和教练演示。</p>`}<a class="secondary full videoLink" href="${esc(m.videoSearchUrl||'https://search.bilibili.com/all?keyword='+encodeURIComponent(m.name+' 标准动作 教学'))}" target="_blank" rel="noopener noreferrer">去 B 站搜索更多教学</a></div>`;
+    `<div class="videoMissing">${videoStatus(m)}${m.videoStatus==='source-mismatch'?`<b>原来源素材与动作不匹配，已暂时停用</b><p>该条目的视频或首帧未演示动作名称所描述的器械/设置。已移除素材展示，等待真正匹配的来源。</p>`:m.mainlandVideo?`<b>${m.coverOnly?'已补严格匹配真人封面，并找到 B 站外部教学':'已找到 B 站外部教学链接'}</b><p>这是中国大陆 B 站的外部中文教学页，未下载到应用内。播放受设备网络、地区和视频状态影响，请打开后核对动作名称、器械型号和姿势。</p>${m.coverOnly&&m.coverSource?`<p class="caption">封面来源：<a href="${esc(m.coverSource.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(m.coverSource.sourceName)}</a> · ${esc(m.coverSource.license)}</p>`:''}<a class="secondary full videoLink externalVideoLink" href="${esc(m.mainlandVideo.url)}" target="_blank" rel="noopener noreferrer">打开 B 站：${esc(m.mainlandVideo.title)}</a>`:m.coverOnly?`<b>已补严格匹配真人封面</b><p>当前只补入真人封面，暂未把视频下载到应用内；动作、器械和姿势已按封面逐项核对。</p>${m.coverSource?`<p class="caption">封面来源：<a href="${esc(m.coverSource.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(m.coverSource.sourceName)}</a> · ${esc(m.coverSource.license)}</p>`:''}`:`<b>暂无已核验的内置视频</b><p>这张动作卡暂未找到与动作、器械和姿势完全一致的短片。打开 B 站搜索结果后，请核对动作名称、器械型号和教练演示。</p>`}<a class="secondary full videoLink" href="${esc(m.videoSearchUrl||'https://search.bilibili.com/all?keyword='+encodeURIComponent(m.name+' 标准动作 教学'))}" target="_blank" rel="noopener noreferrer">去 B 站搜索更多教学</a></div>`;
   modal(m.name,`<div class="split"><div><div class="eyebrow">${esc(m.en)}</div><p class="muted">${m.equipment} · ${m.level}</p>${muscleDetailMarkup(m)}<div class="moveLabels detailLabels">${moveLabelMarkup(m)}</div></div>${fav(id)}</div>${instruction(m)}${video}
   <div class="caption">动作示意，具体机型请以现场铭牌和厂家说明为准。</div>
   ${contentAuditStatus(m)}
@@ -282,7 +285,7 @@ function train(){
   if(s.hold)main=`<div class="centered"><h2>训练已暂停</h2><p>已完成 ${done} 组，训练时间和倒计时已暂停。</p>${btn('unpause',ic('play')+'继续训练','primary full')}</div>`;
   else if(!st)main=`<div class="centered">${ic('circle-check',50)}<h2>${done?'本次训练已结束':'所有动作已跳过'}</h2><p>共记录 ${done} 组，跳过 ${s.logs.filter(l=>l.skip).length} 项。</p>${btn('finish',done?'保存训练':'退出跟练','primary full')}</div>`;
   else if(t?.mode==='rest')main=`<div class="centered"><h2>组间休息</h2><p>已记录 ${logLabel(s.logs.at(-1))}</p><div class="bigtime" id="cd">${clock(deltaFromTimer(t))}</div>
-  <div class="row center">${btn('more','＋ 15 秒','secondary')}${btn('timerToggle',ic(t.end?'pause':'play',16)+(t.end?'暂停计时':'继续计时'),'secondary')}</div>
+  <div class="row center timerControls">${btn('more','＋ 15 秒','secondary timerControl')}${btn('timerToggle',ic(t.end?'pause':'play',16)+(t.end?'暂停计时':'继续计时'),'secondary timerControl')}</div>
   <div class="upnext">${thumb(m.id)}<div><div class="muted">下一组</div><h3>${m.name} · 第 ${recorded+1} 组</h3></div></div>
   ${btn('timerStop','结束休息','primary full')}</div>`;
   else main=`<div class="split"><div><h2>${m.name}</h2><p class="muted">${st.phase} · 第 ${recorded+1} / ${st.sets} 组</p></div>${btn('detail:'+m.id,ic('book-open',17)+'动作要点','linkbtn')}</div>
@@ -290,15 +293,15 @@ function train(){
   ${m.education?.cues?.length?`<div class="sessionCues" aria-label="动作口令">${m.education.cues.slice(0,3).map(item=>`<span>${esc(item.text||item)}</span>`).join('')}</div>`:''}
   ${db.notes[m.id]?`<p class="muted">我的设置 · ${esc(db.notes[m.id])}</p>`:''}
   ${last?`<p class="muted">上次记录 · ${logLabel(last)}，请核实器械与负荷</p>${progressionHint(m,st,last)}`:''}
-  ${timed(m)?`<div class="singleTimer">${t?`<strong id="cd">${clock(deltaFromTimer(t))}</strong>${btn('timerToggle',ic(t.end?'pause':'play',16)+(t.end?'暂停':'继续'),'secondary')}${btn('timerStop','结束计时','linkbtn')}`:btn('timer',ic('timer')+`开始计时`,'secondary full')}</div>`:''}
+  ${timed(m)?`<div class="singleTimer">${t?`<strong id="cd">${clock(deltaFromTimer(t))}</strong>${btn('timerToggle',ic(t.end?'pause':'play',16)+(t.end?'暂停':'继续'),'secondary timerControl')}${btn('timerStop','结束计时','linkbtn timerStopControl')}`:btn('timer',ic('timer')+`开始计时`,'secondary timerControl full')}</div>`:''}
   <div class="entry">${loaded(m)?counter('kg',(m.id==='fly'?'单侧配重':m.unit)+'（kg）',s.draft.kg,0,1500,m.unit==='单只'?0.5:2.5):''}
   ${counter('count',['dbrow','kickback'].includes(m.id)?'每侧次数':'完成'+qty(m),s.draft.count,1,3600,1)}
    ${timed(m)?`<div class='cardioIntensity'><label for='cardio-intensity'>活动强度（可选）</label><select id='cardio-intensity'><option value=''>未分类</option><option value='moderate' ${s.draft.cardioIntensity==="moderate"?"selected":""}>中等强度</option><option value='vigorous' ${s.draft.cardioIntensity==="vigorous"?"selected":""}>高强度</option></select><small>未分类分钟会单独列出，不计入有氧目标折算。</small></div>`:''}
    ${!timed(m)?`<div class='rpeRow'><label for='rpe'>本组用力感（RPE，可选）</label><select id='rpe'><option value=''>未记录</option>${Array.from({length:10},(_,i)=>i+1).map(n=>`<option value="${n}" ${Number(s.draft.rpe)===n?"selected":""}>${n} · ${n<=3?"轻松":n<=5?"较轻":n<=7?"吃力但稳定":n<=9?"非常吃力":"极限"}</option>`).join("")}</select></div>`:''}
   ${btn('copyLast',ic('copy',15)+'复制上组','secondary full copySet')}</div>
   ${btn('log',ic('check')+(recorded+1<st.sets&&st.rest?'记录本组并休息':pos===s.steps.length-1&&recorded+1===st.sets?'记录并完成':'记录本组'),'primary full mainrecord')}
-  <div class="split minor">${btn('swap',ic('repeat-2',17)+'换动作','linkbtn')}${btn('skip','跳过此项','linkbtn')}</div>`;
-  app.innerHTML=`<div class="trainingWrap">${title}<section class="panel session">${main}</section><div class="split footTrain">${s.logs.length?btn('undo',ic('undo-2',17)+'撤销上一步','linkbtn'):'<span></span>'}${st&&!s.hold?btn('pause',ic('pause',16)+'暂停训练','linkbtn'):''}</div><p class="caption">如有疼痛、眩晕或器械异常，请立即停止训练。</p></div>`
+  <div class="split minor">${btn('swap',ic('repeat-2',17)+'换动作','linkbtn actionControl swapControl')}${btn('skip','跳过此项','linkbtn actionControl skipControl')}</div>`;
+  app.innerHTML=`<div class="trainingWrap">${title}<section class="panel session">${main}</section><div class="split footTrain">${s.logs.length?btn('undo',ic('undo-2',17)+'撤销上一步','linkbtn actionControl'):'<span></span>'}${st&&!s.hold?btn('pause',ic('pause',16)+'暂停训练','linkbtn actionControl'):''}</div><p class="caption">如有疼痛、眩晕或器械异常，请立即停止训练。</p></div>`
 }
 function commit(skip){
   const s=db.session,st=activeStep();if(!st||s.hold||s.timer?.mode==='rest')return;

@@ -8,7 +8,8 @@ window.pose = function pose(id) {
   if (curatedSrc) {
     const move = (window.MOVES || []).find(item => item.id === id);
     const name = escape(move?.name || id);
-    return '<img class="pose exercise-photo" src="' + curatedSrc + '" alt="' + name + '真人首帧封面" loading="lazy">';
+    const kind = window.CURATED_POSTER_KIND?.[id] === 'cover-only' ? '真人封面' : '真人首帧封面';
+    return '<img class="pose exercise-photo" src="' + curatedSrc + '" alt="' + name + kind + '" loading="lazy">';
   }
   if (id.startsWith('ex-')) {
     const exercise = (window.EXTRA_EXERCISES || []).find(item => 'ex-' + item.slug === id);

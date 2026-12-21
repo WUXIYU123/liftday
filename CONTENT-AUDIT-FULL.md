@@ -9,7 +9,9 @@
 - 总动作：146
 - 精编动作：25，其中内容已核对 25
 - 补充动作：121，来源已映射、待人工复核 121；3 个已确认错配并停用素材
-- 严格同动作视频：10
+- 严格同动作视频：13
+- 严格匹配真人封面但无内置视频：9
+- 当前仍缺严格真人封面：3
 - B 站外部中文教学：11
 - 仅 B 站搜索入口：4
 
@@ -34,25 +36,25 @@
 | pushup | 跪姿俯卧撑 | 训练垫 | 胸部；协同：肱三头肌、前三角肌、核心 | 真人封面待补 | B站外部 | 内容已核对 |
 | pulldown | 高位下拉 | 高位下拉机 | 背阔肌；协同：肱二头肌、上背部 | strict poster: lat-pull-down | 严格同动作 | 内容已核对 |
 | row | 坐姿划船 | 低位绳索划船机 | 上背部；协同：背阔肌、肱二头肌 | strict poster: seated-cable-row | 严格同动作 | 内容已核对 |
-| dbrow | 单臂哑铃划船 | 哑铃与平凳 | 背阔肌/上背部；协同：肱二头肌、核心 | 真人封面待补 | B站外部 | 内容已核对 |
+| dbrow | 单臂哑铃划船 | 哑铃与平凳 | 背阔肌/上背部；协同：肱二头肌、核心 | Pexels 真人封面：`pexels-dbrow-29825221.jpg` | B站外部 · 无内置视频 | 内容已核对 |
 | legpress | 坐姿腿举 | 坐姿腿举机 | 大腿前侧/臀部；协同：大腿内侧 | CDC 公版真人首帧：`cdc-legpress.jpg` | 授权同动作视频 | 内容已核对 |
-| squat | 徒手深蹲 | 徒手 | 大腿前侧/臀部；协同：大腿内侧、核心 | 真人封面待补 | B站外部 | 内容已核对 |
+| squat | 徒手深蹲 | 徒手 | 大腿前侧/臀部；协同：大腿内侧、核心 | Pexels 真人封面：`pexels-squat-30500778.jpg` | B站外部 · 无内置视频 | 内容已核对 |
 | goblet | 高脚杯深蹲 | 哑铃 | 大腿前侧/臀部；协同：大腿内侧、核心 | strict poster: dumbbell-goblet-squat | 严格同动作 | 内容已核对 |
 | curl | 坐姿腿弯举 | 坐姿腿弯举机 | 大腿后侧 | strict poster: seated-leg-curl | 严格同动作 | 内容已核对 |
 | extension | 坐姿腿屈伸 | 腿屈伸机 | 大腿前侧 | strict poster: leg-extension | 严格同动作 | 内容已核对 |
-| shoulder | 器械推肩 | 坐姿推肩机 | 肩部；协同：肱三头肌、斜方肌 | 真人封面待补 | B站外部 | 内容已核对 |
+| shoulder | 器械推肩 | 坐姿推肩机 | 肩部；协同：肱三头肌、斜方肌 | Pexels 真人封面：`pexels-shoulder-34669288.jpg` | B站外部 · 无内置视频 | 内容已核对 |
 | raise | 哑铃侧平举 | 哑铃 | 肩部中束；协同：斜方肌 | strict poster: dumbbell-lateral-raise | 严格同动作 | 内容已核对 |
-| fly | 绳索夹胸 | 龙门架 | 胸部；协同：前三角肌 | 真人封面待补 | B站外部 | 内容已核对 |
-| biceps | 哑铃弯举 | 哑铃 | 肱二头肌；协同：前臂 | 真人封面待补 | B站外部 | 内容已核对 |
+| fly | 绳索夹胸 | 龙门架 | 胸部；协同：前三角肌 | Pexels 真人封面：`pexels-fly-32695897.jpg` | B站外部 · 无内置视频 | 内容已核对 |
+| biceps | 哑铃弯举 | 哑铃 | 肱二头肌；协同：前臂 | Pexels 真人封面：`pexels-biceps-3763115.jpg` | B站外部 · 无内置视频 | 内容已核对 |
 | hammer | 锤式弯举 | 哑铃 | 肱二头肌/肱肌；协同：前臂 | strict poster: standing-hammer-curl | 严格同动作 | 内容已核对 |
-| triceps | 绳索下压 | 龙门架 | 肱三头肌 | 真人封面待补 | B站外部 | 内容已核对 |
+| triceps | 绳索下压 | 龙门架 | 肱三头肌 | Pexels 真人封面：`pexels-triceps-6243176.jpg` | B站外部 · 无内置视频 | 内容已核对 |
 | kickback | 俯身哑铃臂屈伸 | 哑铃 | 肱三头肌 | 真人封面待补 | B站外部 | 内容已核对 |
 | hinge | 哑铃罗马尼亚硬拉 | 哑铃 | 大腿后侧/臀部；协同：下背部 | DVIDS 公版真人首帧：`dumbbell-romanian-deadlift-dvids.jpg` | 授权同动作视频 | 内容已核对 |
 | bridge | 臀桥 | 训练垫 | 臀部；协同：大腿后侧、核心 | strict poster: bodyweight-glute-bridge | 严格同动作 | 内容已核对 |
-| plank | 平板支撑 | 训练垫 | 核心；协同：肩部、臀部 | 真人封面待补 | B站外部 | 内容已核对 |
+| plank | 平板支撑 | 训练垫 | 核心；协同：肩部、臀部 | Pexels 真人封面：`pexels-plank-8691940.jpg` | B站外部 · 无内置视频 | 内容已核对 |
 | deadbug | 死虫式 | 训练垫 | 核心；协同：髋屈肌 | strict poster: dead-bug | 严格同动作 | 内容已核对 |
-| treadmill | 跑步机步行 | 跑步机 | 下肢与心肺；类型：有氧 | 真人封面待补 | B站搜索 | 内容已核对 |
-| bike | 健身车骑行 | 直立式健身车 | 下肢与心肺；类型：有氧 | 真人封面待补 | B站搜索 | 内容已核对 |
+| treadmill | 跑步机步行 | 跑步机 | 下肢与心肺；类型：有氧 | Pexels 真人封面：`pexels-treadmill-6455853.jpg` | B站搜索 · 无内置视频 | 内容已核对 |
+| bike | 健身车骑行 | 直立式健身车 | 下肢与心肺；类型：有氧 | Pexels 真人封面：`pexels-bike-6456142.jpg` | B站搜索 · 无内置视频 | 内容已核对 |
 | ex-incline-bench-press | 上斜杠铃卧推 | 杠铃、平凳 | 胸部；协同：肩部、肱三头肌；类型：复合动作 | source slug: incline-bench-press | 内置动作 | 来源已映射 · 待人工复核 |
 | ex-exercise-ball-dumbbell-bench-press | 瑞士球哑铃卧推 | 哑铃、药球 | 胸部；协同：核心、肱三头肌；类型：复合动作 | source slug: exercise-ball-dumbbell-bench-press | 内置动作 | 来源已映射 · 待人工复核 |
 | ex-chest-dip | 双杠臂屈伸（练胸） | 双杠 | 胸部；协同：肱三头肌、肩部；类型：复合动作 | source slug: chest-dip | 内置动作 | 来源已映射 · 待人工复核 |

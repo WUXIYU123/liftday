@@ -45,10 +45,86 @@
       license: 'Public domain · DVIDS page marked PUBLIC DOMAIN'
     }
   };
+  // These are exact-match still images used when a verified video is not
+  // available. Keep them separate from licensedCurated so the UI never
+  // presents a cover-only asset as an embedded demonstration video.
+  const coverOnlyCurated = {
+    dbrow: {
+      poster: './assets/curated-licensed/pexels-dbrow-29825221.jpg',
+      sourceName: 'Pexels · Dedicated man lifting weights in modern gym',
+      sourceUrl: 'https://www.pexels.com/photo/dedicated-man-lifting-weights-in-modern-gym-29825221/',
+      license: 'Pexels License · app display permitted; no standalone redistribution',
+      matchNote: '单臂哑铃划船，手掌支撑平凳'
+    },
+    squat: {
+      poster: './assets/curated-licensed/pexels-squat-30500778.jpg',
+      sourceName: 'Pexels · Fit woman performing squats during workout',
+      sourceUrl: 'https://www.pexels.com/photo/fit-woman-performing-squats-during-workout-30500778/',
+      license: 'Pexels License · app display permitted; no standalone redistribution',
+      matchNote: '徒手深蹲，无杠铃或哑铃'
+    },
+    shoulder: {
+      poster: './assets/curated-licensed/pexels-shoulder-34669288.jpg',
+      sourceName: 'Pexels · Man exercising with shoulder press machine in gym',
+      sourceUrl: 'https://www.pexels.com/photo/man-exercising-with-shoulder-press-machine-in-gym-34669288/',
+      license: 'Pexels License · app display permitted; no standalone redistribution',
+      matchNote: '坐姿器械推肩，双手握住上推把手'
+    },
+    fly: {
+      poster: './assets/curated-licensed/pexels-fly-32695897.jpg',
+      sourceName: 'Pexels · Man performing cable fly exercise in gym',
+      sourceUrl: 'https://www.pexels.com/photo/man-performing-cable-fly-exercise-in-gym-32695897/',
+      license: 'Pexels License · app display permitted; no standalone redistribution',
+      matchNote: '站姿龙门架绳索夹胸'
+    },
+    biceps: {
+      poster: './assets/curated-licensed/pexels-biceps-3763115.jpg',
+      sourceName: 'Pexels · Young man working out with dumbbells',
+      sourceUrl: 'https://www.pexels.com/photo/young-man-working-out-with-dumbbells-3763115/',
+      license: 'Pexels License · app display permitted; no standalone redistribution',
+      matchNote: '站姿单臂哑铃弯举'
+    },
+    triceps: {
+      poster: './assets/curated-licensed/pexels-triceps-6243176.jpg',
+      sourceName: 'Pexels · A man working out at the gym',
+      sourceUrl: 'https://www.pexels.com/photo/a-man-working-out-at-the-gym-6243176/',
+      license: 'Pexels License · app display permitted; no standalone redistribution',
+      matchNote: '站姿绳索下压，直杆握法'
+    },
+    plank: {
+      poster: './assets/curated-licensed/pexels-plank-8691940.jpg',
+      sourceName: 'Pexels · Woman doing plank exercise',
+      sourceUrl: 'https://www.pexels.com/photo/woman-doing-plank-exercise-8691940/',
+      license: 'Pexels License · app display permitted; no standalone redistribution',
+      matchNote: '前臂平板支撑'
+    },
+    treadmill: {
+      poster: './assets/curated-licensed/pexels-treadmill-6455853.jpg',
+      sourceName: 'Pexels · Energetic man walking on treadmill in gym',
+      sourceUrl: 'https://www.pexels.com/photo/energetic-man-walking-on-treadmill-in-gym-6455853/',
+      license: 'Pexels License · app display permitted; no standalone redistribution',
+      matchNote: '跑步机步行'
+    },
+    bike: {
+      poster: './assets/curated-licensed/pexels-bike-6456142.jpg',
+      sourceName: 'Pexels · Man exercising on stationary bike',
+      sourceUrl: 'https://www.pexels.com/photo/man-exercising-on-stationary-bike-6456142/',
+      license: 'Pexels License · app display permitted; no standalone redistribution',
+      matchNote: '直立健身车骑行'
+    }
+  };
   Object.entries(licensedCurated).forEach(([id, media]) => {
     window.CURATED_POSTERS[id] = media.poster;
   });
+  Object.entries(coverOnlyCurated).forEach(([id, media]) => {
+    window.CURATED_POSTERS[id] = media.poster;
+  });
   window.LICENSED_CURATED_MEDIA = licensedCurated;
+  window.COVER_ONLY_CURATED_MEDIA = coverOnlyCurated;
+  window.CURATED_POSTER_KIND = Object.fromEntries([
+    ...Object.keys(licensedCurated).map(id => [id, 'video-frame']),
+    ...Object.keys(coverOnlyCurated).map(id => [id, 'cover-only'])
+  ]);
   const mainlandSearch = {
     press:'坐姿推胸机', ilbph:'Hammer Strength IL-BPH 横握把 推胸', pushup:'跪姿俯卧撑', dbrow:'单臂哑铃划船 平凳支撑',
     legpress:'坐姿腿举机', squat:'徒手深蹲', shoulder:'坐姿推肩机', fly:'站姿绳索夹胸 龙门架',
@@ -87,12 +163,12 @@
     return ({
     checkedAt: CONTENT_AUDIT_DATE,
     reviewStatus: teachingDraft ? 'curated-draft-unverified' : supplemental ? 'source-mapped-unverified' : 'curated-checked',
-    coverStatus: supplemental ? (sourceMismatches.has(m.slug) ? 'source-mismatch' : 'source-slug') : ((m.slug || licensedCurated[m.id]) ? 'strict-match-poster' : 'needs-real-poster'),
+    coverStatus: supplemental ? (sourceMismatches.has(m.slug) ? 'source-mismatch' : 'source-slug') : ((m.slug || licensedCurated[m.id] || coverOnlyCurated[m.id]) ? 'strict-match-poster' : 'needs-real-poster'),
     equipmentStatus: supplemental ? 'source-mapped' : 'curated-checked',
     muscleStatus: teachingDraft ? 'curated-draft-unverified' : supplemental ? 'source-mapped-unverified' : 'curated-checked',
     primaryMuscle: m.primaryMuscleLabel || m.muscle,
     secondaryMuscles: m.secondaryMuscles || [],
-    sourceKind: supplemental ? (sourceMismatches.has(m.slug) ? 'source-mismatch-blocked' : 'workout-free-videos-cc0') : (licensedCurated[m.id] ? 'licensed-curated-reference' : 'curated-reference'),
+    sourceKind: supplemental ? (sourceMismatches.has(m.slug) ? 'source-mismatch-blocked' : 'workout-free-videos-cc0') : (licensedCurated[m.id] ? 'licensed-curated-reference' : coverOnlyCurated[m.id] ? 'licensed-cover-only-reference' : 'curated-reference'),
     trainingPattern: m.trainingType || (m.unit === '分钟' ? '有氧' : m.unit === '秒' ? '计时控制' : '力量/阻力'),
     equipmentVariant: m.equipment || '未标注',
     confidence: supplemental ? 'medium' : (m.slug ? 'medium' : 'low'),
@@ -229,6 +305,19 @@
       m.videoStatus = 'licensed-local';
       m.mediaLicense = licensed.license;
     }
+    const coverOnly = coverOnlyCurated[m.id];
+    if(coverOnly){
+      m.posterUrl = coverOnly.poster;
+      m.coverOnly = true;
+      m.coverSource = {
+        sourceName: coverOnly.sourceName,
+        sourceUrl: coverOnly.sourceUrl,
+        license: coverOnly.license,
+        matchNote: coverOnly.matchNote
+      };
+      m.mediaLicense = coverOnly.license;
+      if(!m.videoStatus)m.videoStatus = 'cover-only';
+    }
     if(!m.videoStatus)m.videoStatus=m.video?'local-source':'search-only';
     if(!m.video && mainlandVideo[m.id]){
       m.mainlandVideo = {...mainlandVideo[m.id], checkedAt:'2026-12-21', sourceKind:'bilibili-external'};
@@ -240,7 +329,8 @@
       evidence: [
         ...(m.source && m.url ? [{sourceId:`MOVE_SOURCE_${m.id.toUpperCase()}`,title:m.source,url:m.url,kind:'movement-reference',claimScope:'动作卡已有外部参考；页面教学文字为应用自写摘要',checkedAt:CONTENT_AUDIT_DATE}] : []),
         ...(education.evidence || [])
-      ]
+      ],
+      referenceBasis: education.referenceBasis || []
     } : null;
     const curatedMeta = curatedMuscleMeta[m.id] || {};
     m.primaryMuscleLabel = curatedMeta.primary || m.muscle;
