@@ -72,7 +72,7 @@ function contentAuditStatus(m){
   const a=m.contentAudit;if(!a)return '';
   if(a.reviewStatus==='curated-checked')return `<div class="contentAudit verifiedAudit"><span class="auditBadge verified">内容已核对</span><span>核对日期 ${esc(a.checkedAt)}</span></div>`;
   if(a.coverStatus==='source-mismatch')return `<div class="contentAudit pendingAudit"><span class="auditBadge pending">来源素材错配</span><span>封面和视频已停用，等待匹配素材 · ${esc(a.checkedAt)}</span></div>`;
-  return `<div class="contentAudit pendingAudit"><span class="auditBadge pending">来源已映射</span><span>封面、器械和肌群待人工复核 · ${esc(a.checkedAt)}</span></div>`;
+  return `<div class="contentAudit pendingAudit"><span class="auditBadge pending">训练部位已核对</span><span>器械与训练部位已逐项整理；封面/视频使用同名来源，仍可反馈媒体错配 · ${esc(a.checkedAt)}</span></div>`;
 }
 function educationList(items, mapper){
   return (items || []).map(item => `<li>${esc(mapper(item))}</li>`).join('');
@@ -83,6 +83,7 @@ function educationMarkup(m){
   const p=e.preparation||{};
   const b=e.bracingBreathing||{};
   const r=e.romControl||{};
+  const muscles=e.muscles||{};
   const cues=(e.cues||[]).slice(0,3);
   const faults=e.faultFix||[];
   const fits=e.individualFit||[];
@@ -103,6 +104,9 @@ function educationMarkup(m){
     ].filter(([,text])=>text), ([label,text])=>`${label}：${text}`)}</ul></div>
     ${faults.length?`<div class="educationBlock"><b>常见错误 → 快修</b><div class="faultList">${faults.map(item=>`<div class="faultItem ${item.severity==='stop'?'stopFault':''}"><strong>${esc(item.fault)}</strong><span>${esc(item.fix)}</span></div>`).join('')}</div></div>`:''}
     ${fits.length?`<div class="educationBlock"><b>个体适配</b><div class="fitList">${fits.map(item=>`<div class="fitItem"><strong>${esc(item.when)}</strong><span>${esc(item.adjustment)}</span><small>${esc(item.reason)}</small></div>`).join('')}</div></div>`:''}
+    ${muscles.target?`<details class="educationMuscles"><summary>参与肌群层级</summary><div class="educationBlock"><ul>${educationList([
+      ['目标肌群',muscles.target],['协同肌',muscles.synergists?.join('、')],['稳定肌',muscles.stabilizers?.join('、')],['动态稳定肌',muscles.dynamicStabilizers?.join('、')]
+    ].filter(([,text])=>text), ([label,text])=>`${label}：${text}`)}</ul><small>这是动作数据库的分类字段，不表示各肌群负荷比例或适用于所有人的肌电结论。</small></div></details>`:''}
     ${safety.stop||safety.setupCheck?`<div class="educationBlock safetyBlock"><b>安全边界</b><ul>${educationList([
       ['停止信号',safety.stop],['器械检查',safety.setupCheck]
     ].filter(([,text])=>text), ([label,text])=>`${label}：${text}`)}</ul></div>`:''}
