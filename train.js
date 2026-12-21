@@ -1,4 +1,12 @@
 
+function muscleDetailMarkup(m){
+  const primary=m.primaryMuscleLabel||m.muscle||'';
+  const secondary=(m.secondaryMuscles||[]).filter(Boolean);
+  const mobility=/活动度|放松/.test(m.trainingType||'');
+  const primaryLabel=mobility?'主要目标区域':'主要训练部位';
+  const secondaryLabel=mobility?'相关区域':'协同部位';
+  return `<div class="muscleSummary"><b>${primaryLabel}：${esc(primary)}</b>${secondary.length?`<span>${secondaryLabel}：${esc(secondary.join('、'))}</span>`:''}${m.trainingType?`<span>类型：${esc(m.trainingType)}</span>`:''}</div>`;
+}
 function moveLabelMarkup(m,compact=false){
   return (m.labels||[]).map(key=>{
     const meta=window.MOVE_LABEL_META?.[key];
@@ -27,7 +35,7 @@ function updateResults(){
     const text=(lib?[x.name,x.en,x.equipment,x.muscle,x.cue,labelText]:[x.title,x.answer,x.detail,x.source,x.category]).join(' ').toLowerCase();
     return matchesFilter&&text.includes(query.trim().toLowerCase());
   });
-  $('#results').innerHTML=found.map(x=>`<div class="panel item">${fav(x.id)}${lib?btn('detail:'+x.id,`<div class="picture">${pose(x.id,1)}</div><div class="cardbody"><span class="eyebrow">${x.muscle} · ${x.level}</span><h3>${x.name}</h3><div class="moveLabels">${moveLabelMarkup(x,true)}</div><span class="muted">${x.equipment}${db.skills[x.id]?' · '+esc(db.skills[x.id]):''}</span></div>`,'movecard'):btn('read:'+x.id,`<span class="eyebrow">${x.category}</span><h3>${esc(x.title)}</h3><p class="clamp">${esc(x.answer)}</p><span class="by">${ic('badge-check',16)} ${esc(x.source)}</span>`,'textcard')}</div>`).join('')||`<div class="empty">${ic('search',30)}<p>${filter==='已收藏'&&!query?'点书签即可收藏到这里。':'没有找到相关内容，试试其他关键词。'}</p>${btn('clear','查看全部','linkbtn')}</div>`;
+  $('#results').innerHTML=found.map(x=>`<div class="panel item">${fav(x.id)}${lib?btn('detail:'+x.id,`<div class="picture">${pose(x.id,1)}</div><div class="cardbody"><span class="eyebrow">${esc(x.primaryMuscleLabel||x.muscle)} · ${x.level}</span><h3>${x.name}</h3><div class="moveLabels">${moveLabelMarkup(x,true)}</div><span class="muted">${x.equipment}${db.skills[x.id]?' · '+esc(db.skills[x.id]):''}</span></div>`,'movecard'):btn('read:'+x.id,`<span class="eyebrow">${x.category}</span><h3>${esc(x.title)}</h3><p class="clamp">${esc(x.answer)}</p><span class="by">${ic('badge-check',16)} ${esc(x.source)}</span>`,'textcard')}</div>`).join('')||`<div class="empty">${ic('search',30)}<p>${filter==='已收藏'&&!query?'点书签即可收藏到这里。':'没有找到相关内容，试试其他关键词。'}</p>${btn('clear','查看全部','linkbtn')}</div>`;
 }
 function foodCalcMarkup(k){
   if(!k?.nutrientsPer100g)return '';
@@ -56,19 +64,54 @@ function instruction(m){
 function videoStatus(m){
   if(m.videoStatus==='strict-match')return '<span class="videoBadge verified">严格同动作视频</span>';
   if(m.videoStatus==='local-source')return '<span class="videoBadge verified">内置动作视频</span>';
+  if(m.videoStatus==='source-mismatch')return '<span class="videoBadge pending">来源素材不匹配 · 已停用</span>';
   if(m.videoStatus==='mainland-external')return '<span class="videoBadge external">B站中文教学（外部）</span>';
   return '<span class="videoBadge search">暂无内置视频 · B 站中文搜索</span>';
+}
+function contentAuditStatus(m){
+  const a=m.contentAudit;if(!a)return '';
+  if(a.reviewStatus==='curated-checked')return `<div class="contentAudit verifiedAudit"><span class="auditBadge verified">内容已核对</span><span>核对日期 ${esc(a.checkedAt)}</span></div>`;
+  if(a.coverStatus==='source-mismatch')return `<div class="contentAudit pendingAudit"><span class="auditBadge pending">来源素材错配</span><span>封面和视频已停用，等待匹配素材 · ${esc(a.checkedAt)}</span></div>`;
+  return `<div class="contentAudit pendingAudit"><span class="auditBadge pending">来源已映射</span><span>封面、器械和肌群待人工复核 · ${esc(a.checkedAt)}</span></div>`;
+}
+function feedbackRecords(){
+  try{const value=JSON.parse(localStorage.getItem('liftday-content-feedback-v1')||'[]');return Array.isArray(value)?value:[]}catch{return []}
+}
+function feedbackEntry(id){
+  const m=move(id),saved=feedbackRecords().find(item=>item.id===id);
+  const kindOptions=[['cover','封面与动作不匹配'],['equipment','器械或姿势不匹配'],['muscle','肌群标签不准确'],['video','视频或链接有问题'],['other','其他内容问题']];
+  const savedKind=saved?.kind||'other';
+  const savedAt=saved?.createdAt?new Date(saved.createdAt).toLocaleString('zh-CN',{hour12:false}):'';
+  return `<p class="muted">反馈只保存在本机，不会自动上传。复制反馈内容后，可发送给维护者。</p>${saved?`<div class="feedbackSaved"><b>已有本机反馈</b><span>${esc(kindOptions.find(([key])=>key===saved.kind)?.[1]||'其他内容问题')}${savedAt?' · '+esc(savedAt):''}</span></div>`:''}<label>问题类型<select id="feedback-kind">${kindOptions.map(([value,label])=>`<option value="${value}" ${savedKind===value?'selected':''}>${label}</option>`).join('')}</select></label><label>补充说明<textarea id="feedback-note" maxlength="500" rows="5" placeholder="例如：封面看起来是站姿夹胸，但动作卡写的是坐姿推胸。">${esc(saved?.note||'')}</textarea></label><div class="feedbackPreview"><b>${esc(m.name)}</b><span>动作 ID：${esc(m.id)}</span></div><div class="footerActions">${btn('feedbackSave:'+id,'保存到本机','secondary')}${btn('feedbackCopy:'+id,'复制反馈内容','primary')}</div>`;
+}
+function feedback(id){const m=move(id);if(m)modal('报告动作问题',feedbackEntry(id));}
+function feedbackPayload(id){
+  const m=move(id);if(!m)return null;
+  const kind=$('#feedback-kind')?.value||'other',note=$('#feedback-note')?.value.trim()||'';
+  return {id:m.id,name:m.name,kind,note,auditDate:m.contentAudit?.checkedAt||'',createdAt:new Date().toISOString()};
+}
+function saveFeedback(id){
+  const entry=feedbackPayload(id);if(!entry)return;
+  const records=feedbackRecords().filter(item=>item.id!==id);records.unshift(entry);
+  try{localStorage.setItem('liftday-content-feedback-v1',JSON.stringify(records.slice(0,100)));shut();toast('反馈已保存在本机，可复制给维护者')}catch{toast('无法保存反馈，请先复制内容')}
+}
+function copyFeedback(id){
+  const entry=feedbackPayload(id);if(!entry)return;
+  const text=`练刻动作问题反馈\n动作：${entry.name}（${entry.id}）\n问题类型：${entry.kind}\n说明：${entry.note||'未填写'}\n审核日期：${entry.auditDate||'—'}`;
+  const fallback=()=>{const area=document.createElement('textarea');area.value=text;area.style.position='fixed';area.style.opacity='0';document.body.appendChild(area);area.select();try{document.execCommand('copy');toast('反馈内容已复制')}catch{toast('复制失败，请手动选择反馈内容')}area.remove()};
+  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(text).then(()=>toast('反馈内容已复制')).catch(fallback);else fallback();
 }
 function detail(id){
   const m=move(id);inspectId=id;
   const video=m.video?.url?`<div class="exerciseVideo">${videoStatus(m)}<video controls muted playsinline preload="metadata" ${m.posterUrl?`poster="${esc(m.posterUrl)}"`:m.slug?`poster="${esc(`./assets/exercises/${m.slug}.webp`)}"`:''} src="${esc(m.video.url)}"></video><p class="caption">动作循环演示（无声）· Workout Free Videos · CC0-1.0。视频已随应用同源托管，不进入离线缓存。</p>${m.videoSearchUrl?`<a class="secondary full videoLink" href="${esc(m.videoSearchUrl)}" target="_blank" rel="noopener noreferrer">去 B 站找中文教学</a>`:''}</div>`:
-    `<div class="videoMissing">${videoStatus(m)}${m.mainlandVideo?`<b>已找到 B 站外部教学链接</b><p>这是中国大陆 B 站的外部中文教学页，未下载到应用内。播放受设备网络、地区和视频状态影响，请打开后核对动作名称、器械型号和姿势。</p><a class="secondary full videoLink externalVideoLink" href="${esc(m.mainlandVideo.url)}" target="_blank" rel="noopener noreferrer">打开 B 站：${esc(m.mainlandVideo.title)}</a>`:`<b>暂无已核验的内置视频</b><p>这张动作卡暂未找到与动作、器械和姿势完全一致的短片。打开 B 站搜索结果后，请核对动作名称、器械型号和教练演示。</p>`}<a class="secondary full videoLink" href="${esc(m.videoSearchUrl||'https://search.bilibili.com/all?keyword='+encodeURIComponent(m.name+' 标准动作 教学'))}" target="_blank" rel="noopener noreferrer">去 B 站搜索更多教学</a></div>`;
-  modal(m.name,`<div class="split"><div><div class="eyebrow">${esc(m.en)}</div><p class="muted">${m.muscle} · ${m.equipment} · ${m.level}</p><div class="moveLabels detailLabels">${moveLabelMarkup(m)}</div></div>${fav(id)}</div>${instruction(m)}${video}
+    `<div class="videoMissing">${videoStatus(m)}${m.videoStatus==='source-mismatch'?`<b>原来源素材与动作不匹配，已暂时停用</b><p>该条目的视频或首帧未演示动作名称所描述的器械/设置。已移除素材展示，等待真正匹配的来源。</p>`:m.mainlandVideo?`<b>已找到 B 站外部教学链接</b><p>这是中国大陆 B 站的外部中文教学页，未下载到应用内。播放受设备网络、地区和视频状态影响，请打开后核对动作名称、器械型号和姿势。</p><a class="secondary full videoLink externalVideoLink" href="${esc(m.mainlandVideo.url)}" target="_blank" rel="noopener noreferrer">打开 B 站：${esc(m.mainlandVideo.title)}</a>`:`<b>暂无已核验的内置视频</b><p>这张动作卡暂未找到与动作、器械和姿势完全一致的短片。打开 B 站搜索结果后，请核对动作名称、器械型号和教练演示。</p>`}<a class="secondary full videoLink" href="${esc(m.videoSearchUrl||'https://search.bilibili.com/all?keyword='+encodeURIComponent(m.name+' 标准动作 教学'))}" target="_blank" rel="noopener noreferrer">去 B 站搜索更多教学</a></div>`;
+  modal(m.name,`<div class="split"><div><div class="eyebrow">${esc(m.en)}</div><p class="muted">${m.equipment} · ${m.level}</p>${muscleDetailMarkup(m)}<div class="moveLabels detailLabels">${moveLabelMarkup(m)}</div></div>${fav(id)}</div>${instruction(m)}${video}
   <div class="caption">动作示意，具体机型请以现场铭牌和厂家说明为准。</div>
+  ${contentAuditStatus(m)}
   <div class="answer">${esc(m.cue)}</div>
   <article><h3>准备与调节</h3><p>${esc(m.setup)}</p><h3>${m.techniqueCues?'动作提示':'动作分解'}</h3>
   <ol>${m.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol><h3>常见错误与改正</h3><p>${esc(m.mistake)}</p>
-  ${link(m)}</article><div class="rule"></div>
+  ${link(m)}<div class="contentAuditActions">${btn('feedback:'+id,'报告动作问题','secondary full')}</div></article><div class="rule"></div>
   <h3>我的器械与设置</h3><p class="muted">记录这台器械的编号、座椅档位或个人提示。</p>
   <input id="note" type="text" maxlength="120" placeholder="例如，2 号机，座椅 4 档" aria-label="器械与设置" value="${esc(db.notes[id]||'')}">
   <div class="split skill"><b>动作掌握</b>${group('skill',['初学','复习','熟悉'].map(v=>[v,v]),db.skills[id]||'初学')}</div>
@@ -94,9 +137,14 @@ const activeStep=()=>db.session?.steps[current(db.session)];
 const previous=id=>db.history.flatMap(h=>h.logs.slice().reverse()).find(l=>l.id===id&&!l.skip);
 function progressionHint(m,st,last){
   if(!last)return '';
-  if(last.count>=st.target&&last.kg!=null)return `<p class="progressHint">上次完成 ${logLabel(last)}。今天动作稳定且还留有余力，可以先保持重量；连续两次完成目标后再小幅加重。</p>`;
-  if(last.count<st.target)return `<p class="progressHint">上次完成 ${logLabel(last)}。先把动作做稳，今天优先补足目标次数，不必急着加重。</p>`;
-  return `<p class="progressHint">上次完成 ${logLabel(last)}。先核对器械和设置，再按今天的状态决定是否保持。</p>`;
+  const rpe=Number(last.rpe),loadedSet=Number.isFinite(last.kg)&&last.kg>0&&Number.isFinite(last.count)&&last.count>0;
+  const e1rm=loadedSet&&last.count<=30?last.kg*(1+last.count/30):0;
+  const estimate=e1rm?`，估算 1RM 约 ${Math.round(e1rm*10)/10} kg`:'';
+  if(rpe>=9)return `<p class="progressHint">上次完成 ${logLabel(last)}${estimate}。这组接近极限，今天先保持或适当减重，优先保证动作质量，不要因为完成目标次数就立刻加重。</p>`;
+  if(last.count<st.target)return `<p class="progressHint">上次完成 ${logLabel(last)}${estimate}。先把动作做稳，今天优先补足目标次数，不必急着加重。</p>`;
+  if(rpe&&rpe<=6)return `<p class="progressHint">上次完成 ${logLabel(last)}${estimate}。主观用力感较低且完成了目标，可以先保持动作标准；连续两次都满足条件后再小幅加重。</p>`;
+  if(last.count>=st.target&&last.kg!=null)return `<p class="progressHint">上次完成 ${logLabel(last)}${estimate}。今天动作稳定且还留有余力，可以先保持重量；连续两次完成目标后再小幅加重。</p>`;
+  return `<p class="progressHint">上次完成 ${logLabel(last)}${estimate}。先核对器械和设置，再按今天的状态决定是否保持。</p>`;
 }
 function initDraft(){
   const s=db.session,st=activeStep();s.timer=null;s.draft=null;
@@ -104,8 +152,25 @@ function initDraft(){
   const last=s.logs.slice().reverse().find(l=>!l.skip&&l.id===st.id)||previous(st.id);
   s.draft={kg:last?.kg??'',count:st.target,rpe:''};
 }
+let safetyPendingOne;
+function safetyScreen(one){
+  safetyPendingOne=one||'';
+  modal('训练前安全自查',`<p class="muted">这只是开始训练前的自查提醒，不是医疗诊断或经过验证的医学筛查。课程按健康成年人设计；如你有慢性病、近期手术、妊娠或正在用药，请先按专业建议安排运动。</p>
+  <label class="checkline"><input id="safety-risk-cardiac" type="checkbox"> 我目前或近期有胸痛、晕厥、异常气促，或曾被告知需要限制运动。</label>
+  <label class="checkline"><input id="safety-risk-injury" type="checkbox"> 我有未评估的急性伤病、明显疼痛或器械相关不适。</label>
+  <label class="checkline"><input id="safety-clear" type="checkbox"> 上述情况均不适用；训练中如出现不适，我会立即停止。</label>
+  <p class="pg-error" id="safety-error" role="alert"></p>
+  ${btn('safety:confirm','确认并开始','primary full')}${btn('close','暂不开始','secondary full')}`,true)
+}
+function confirmSafetyScreen(){
+  const error=$('#safety-error'),risk=$('#safety-risk-cardiac')?.checked||$('#safety-risk-injury')?.checked,clear=$('#safety-clear')?.checked;
+  if(risk){if(error)error.textContent='当前勾选情况不适合直接开始。请先咨询医生或合格的运动专业人员。';return}
+  if(!clear){if(error)error.textContent='请确认上述情况均不适用后再开始。';return}
+  db.safety={cleared:true,checkedAt:Date.now()};save();const one=safetyPendingOne;safetyPendingOne='';shut();begin(one)
+}
 function begin(one){
   if(db.session){go('train');return}
+  if(!db.safety?.cleared){safetyScreen(one);return}
   const items=one?[newItem(one)]:copy(steps());
   db.session={name:one?move(one).name:course(db.plan).name,start:Date.now(),steps:items,logs:[],timer:null,paused:0,hold:null,draft:null};
   initDraft();save();go('train')

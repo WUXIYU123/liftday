@@ -27,6 +27,17 @@
       && typeof log.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(log.day)
       && nutritionMeals.includes(log.meal) && typeof log.foodId === 'string' && /^f\d{3}$/.test(log.foodId)
       && range(log.grams, 0, 5000)));
+  const weeklyPlanValid = value => value == null || (record(value) && value.version === 1
+    && record(value.input) && ['health', 'hypertrophy', 'strength'].includes(value.input.goal)
+    && integer(value.input.frequency, 2, 4) && [30, 45, 60].includes(value.input.minutes)
+    && ['beginner', 'intermediate'].includes(value.input.experience)
+    && Array.isArray(value.sessions) && value.sessions.length >= 2 && value.sessions.length <= 4
+    && value.sessions.every(session => record(session) && text(session.day, 20) && text(session.name, 120)
+      && typeof session.planId === 'string' && !!course(session.planId) && [30, 45, 60].includes(session.minutes)
+      && steps(session.steps))
+    && (value.activeDate == null || value.activeDate === '' || (typeof value.activeDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.activeDate))));
+  const safetyValid = value => value == null || (record(value) && typeof value.cleared === 'boolean'
+    && timestamp(value.checkedAt) && (!value.cleared || value.checkedAt > 0));
 
   function exerciseSession(s, finished) {
     if (!record(s) || !text(s.name, 120) || !timestamp(s.start) || !timestamp(s.paused)
@@ -77,6 +88,8 @@
       && isMap(d.notes, (id, value) => exercise(id) && text(value, 120))
       && isMap(d.skills, (id, value) => exercise(id) && marks.includes(value))
       && nutritionValid(d.nutrition)
+      && safetyValid(d.safety)
+      && weeklyPlanValid(d.weekPlan)
       && Array.isArray(d.measurements) && d.measurements.every(item => record(item)
         && integer(item.date, -2209075200000, 8640000000000000) && (item.kg !== null || item.waist !== null)
         && (item.kg === null || range(item.kg, 1, 600)) && (item.waist === null || range(item.waist, 1, 400))));

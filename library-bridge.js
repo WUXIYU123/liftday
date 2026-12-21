@@ -46,7 +46,12 @@
   }
 
   window.MOVE_ALIASES = aliases;
-  window.ALL_MOVES = [...handMoves, ...supplementalMoves];
+  // `ALL_MOVES` is the public, user-visible library. Keep it deduped so every
+  // consumer sees the same 146-card catalogue as the app and audit report.
+  // The raw source layer has 127 supplemental records; six duplicate names are
+  // retained as aliases for old plans/history and are not shown as extra cards.
+  window.RAW_MOVES = [...handMoves, ...supplementalMoves];
+  window.ALL_MOVES = canonical;
   window.MOVES = canonical;
   window.KNOWLEDGE = [...handKnowledge, ...supplementalKnowledge];
   window.LIBRARY_STATS = {

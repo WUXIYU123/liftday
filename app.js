@@ -4,7 +4,7 @@ const $=q=>document.querySelector(q),app=$('#app'),layer=$('#layer'),topbar=$('#
 const normalizeMoveId=id=>window.MOVE_ALIASES?.[id]||id;
 const move=id=>MOVES.find(m=>m.id===normalizeMoveId(id)), course=id=>PLANS.find(p=>p.id===id),pick=id=>KNOWLEDGE.find(x=>x.id===id);
 const copy=obj=>JSON.parse(JSON.stringify(obj)),storeKey='liftday-v1';
-const defaults=()=>({version:1,plan:'mix',minutes:45,edits:{},templates:[],activeTemplate:null,history:[],favorites:[],notes:{},session:null,measurements:[],skills:{},nutrition:{targets:{kcal:0,protein:0,carbs:0,fat:0},logs:[]}});
+const defaults=()=>({version:1,plan:'mix',minutes:45,edits:{},templates:[],activeTemplate:null,weekPlan:null,safety:{cleared:false,checkedAt:0},history:[],favorites:[],notes:{},session:null,measurements:[],skills:{},nutrition:{targets:{kcal:0,protein:0,carbs:0,fat:0},logs:[]}});
 const esc=s=>String(s??'').replace(/[<>"'&]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const locales=['日','一','二','三','四','五','六'];
 const pad=n=>String(n).padStart(2,'0'),key=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -23,12 +23,17 @@ const stepGroup=s=>typeof s?.group==='string'?s.group.trim().toUpperCase():'';
 const prescription=s=>`${s.sets>1?s.sets+' 组 × ':''}${s.target} ${qty(move(s.id))}`;
 const logLabel=r=>`${r.kg!=null?(r.id==='fly'?'单侧配重':move(r.id).unit)+' '+r.kg+' kg × ':''}${['dbrow','kickback'].includes(r.id)?'每侧 ':''}${r.count} ${qty(move(r.id))}${r.rpe!=null?' · RPE '+r.rpe:''}`;
 const valid=(v,min,max)=>Number.isFinite(v)&&v>=min&&v<=max;
-let db=defaults(), storageError=false, toastTimer,editor,screen='home',filter='全部',query='',inspectId='',focusBack;
+let db=defaults(), storageError=false, toastTimer,editor,screen='home',filter='全部',query='',inspectId='',focusBack,plannerDraft=null;
 let hydrating=true,dirtyBeforeHydrate=false,knowledgeReady=false,knowledgeLoading=null,nutritionLoading=null;
 try{const raw=localStorage.getItem(storeKey);if(raw){const old=JSON.parse(raw);if(!validate(old))throw Error('format');db=old}}catch(e){storageError=true}
 function normalizeState(state){
   if(!Array.isArray(state.templates))state.templates=[];
   if(typeof state.activeTemplate!=='string')state.activeTemplate=null;
+  if(state.weekPlan&&!Array.isArray(state.weekPlan.sessions))state.weekPlan=null;
+  if(!state.safety||typeof state.safety!=='object')state.safety={cleared:false,checkedAt:0};
+  if(typeof state.safety.cleared!=='boolean')state.safety.cleared=false;
+  if(!Number.isFinite(state.safety.checkedAt)||state.safety.checkedAt<0)state.safety.checkedAt=0;
+  if(state.safety.cleared&&!state.safety.checkedAt)state.safety={cleared:false,checkedAt:0};
   if(!state.nutrition||typeof state.nutrition!=='object')state.nutrition={targets:{kcal:0,protein:0,carbs:0,fat:0},logs:[]};
   if(!state.nutrition.targets||typeof state.nutrition.targets!=='object')state.nutrition.targets={kcal:0,protein:0,carbs:0,fat:0};
   for(const field of ['kcal','protein','carbs','fat'])if(!Number.isFinite(state.nutrition.targets[field]))state.nutrition.targets[field]=0;
@@ -123,11 +128,30 @@ function modal(title,content,wide=false){
   document.body.classList.add('locked');topbar.inert=app.inert=true;$('.sheetTop button').focus({preventScroll:true})
 }
 function shut(){if(!layer.innerHTML)return;layer.innerHTML='';document.body.classList.remove('locked');topbar.inert=app.inert=false;if(focusBack?.isConnected)focusBack.focus({preventScroll:true})}
+function weekSessionForDate(date=new Date()){
+  const sessions=db.weekPlan?.sessions;
+  return window.LiftdayPlanner?.sessionForDate(sessions,date)||null;
+}
+function weekSessionIndex(session){return session&&db.weekPlan?.sessions?db.weekPlan.sessions.indexOf(session):-1}
+function syncWeekPlanCourse(){
+  const session=weekSessionForDate();
+  if(!session||db.session)return session;
+  const today=key(new Date());
+  if(db.weekPlan.activeDate!==today){
+    db.weekPlan.activeDate=today;
+    db.plan=session.planId;
+    db.minutes=session.minutes;
+    db.activeTemplate=null;
+    save();
+  }
+  return session;
+}
 function weekCard(){
   const now=new Date(),date=new Date();date.setHours(0,0,0,0);date.setDate(date.getDate()-(date.getDay()+6)%7);
   const days=Array.from({length:7},(_,i)=>{let d=new Date(date);d.setDate(d.getDate()+i);return d});
   const entries=db.history.filter(h=>days.some(d=>key(d)===key(new Date(h.end))));
-  return `<section class="panel week"><div class="split"><h2>本周训练</h2>${screen==='history'?`<span class="muted">${date.getMonth()+1}/${date.getDate()} – ${days[6].getMonth()+1}/${days[6].getDate()}</span>`:btn('nav:history','查看记录','linkbtn')}</div><div class="weekdays">${days.map(d=>{const done=entries.some(h=>key(new Date(h.end))===key(d)),today=key(d)===key(now);return `<div class="${today?'today ':''}${done?'checked':''}"><span>${locales[d.getDay()]}</span><b aria-label="${fmt(+d)}${done?' 已训练':''}">${done?ic('check',16):d.getDate()}</b></div>`}).join('')}</div><div class="stats">${[['训练次数',entries.length,'次'],['训练时长',Math.round(entries.reduce((n,h)=>n+h.elapsed,0)/60000),'分钟'],['力量组数',entries.flatMap(h=>h.logs).filter(l=>!l.skip&&move(l.id).unit!=='分钟').length,'组']].map(([t,n,u])=>`<div><div class="metric">${n}<small>${u}</small></div><div class="muted">${t}</div></div>`).join('')}</div></section>`
+  const weeklyPlan=db.weekPlan?.sessions?.length?`<div class="weekPlan"><div class="split"><b>本周计划</b>${btn('planner:open','调整','linkbtn')}</div><div class="weekPlanRows">${db.weekPlan.sessions.map(session=>{const plannedDay=days.find(day=>'周'+locales[day.getDay()]===session.day),plannedDone=plannedDay&&entries.some(h=>key(new Date(h.end))===key(plannedDay)),isToday=plannedDay&&key(plannedDay)===key(now);return `<span class="${isToday?'todayPlan':''}">${esc(session.day)} · ${esc(session.name)} · ${session.minutes} 分钟${plannedDone?' · 已完成':''}</span>`}).join('')}</div></div>`:'';
+  return `<section class="panel week"><div class="split"><h2>本周训练</h2>${screen==='history'?`<span class="muted">${date.getMonth()+1}/${date.getDate()} – ${days[6].getMonth()+1}/${days[6].getDate()}</span>`:btn('nav:history','查看记录','linkbtn')}</div><div class="weekdays">${days.map(d=>{const done=entries.some(h=>key(new Date(h.end))===key(d)),today=key(d)===key(now);return `<div class="${today?'today ':''}${done?'checked':''}"><span>${locales[d.getDay()]}</span><b aria-label="${fmt(+d)}${done?' 已训练':''}">${done?ic('check',16):d.getDate()}</b></div>`}).join('')}</div><div class="stats">${[['训练次数',entries.length,'次'],['训练时长',Math.round(entries.reduce((n,h)=>n+h.elapsed,0)/60000),'分钟'],['力量组数',entries.flatMap(h=>h.logs).filter(l=>!l.skip&&move(l.id).unit!=='分钟').length,'组']].map(([t,n,u])=>`<div><div class="metric">${n}<small>${u}</small></div><div class="muted">${t}</div></div>`).join('')}</div>${weeklyPlan}</section>`
 }
 function articleFeature(){
   const d=new Date(),item=KNOWLEDGE[(d.getDate()+d.getMonth()*31)%KNOWLEDGE.length];
@@ -138,23 +162,59 @@ const thumb=id=>`<div class="thumb">${pose(id,1)}</div>`;
 const isFav=id=>db.favorites.includes(id);
 function fav(id){return ib('fav:'+id,'bookmark',isFav(id)?'取消收藏':'收藏','icon fav '+(isFav(id)?'on':''))}
 function home(){
+  const todaySession=syncWeekPlanCourse();
+  const restDay=Boolean(db.weekPlan?.sessions?.length&&!todaySession);
+  const nextSession=restDay?db.weekPlan.sessions.find(session=>{
+    const currentIndex=(new Date().getDay()+6)%7,sessionIndex=['周一','周二','周三','周四','周五','周六','周日'].indexOf(session.day);
+    return sessionIndex>currentIndex
+  })||db.weekPlan.sessions[0]:null;
   const p=course(db.plan), list=steps(), t=db.session, template=currentTemplate();
   const displayPlan=template?{...p,name:template.name,tag:'自定义模板',desc:'按你的训练习惯保存的动作安排'}:p;
-  const hero=`<div class="hero"><div class="photo" style="background-image:url(./assets/${p.id}.webp)"></div><div class="veil"></div>
+  const planIndex=weekSessionIndex(todaySession);
+  const planDateNote=todaySession?`本周计划第 ${planIndex+1} 天`:(db.weekPlan?.sessions?.length?'本周计划 · 休息日':'');
+  const hero=restDay?`<div class="hero restHero"><div class="kicker"><i></i>计划内恢复</div><h2>今天安排休息</h2><div class="facts"><span>${ic('calendar-days',17)}下一训练日：${esc(nextSession?.day||'—')}</span></div><div class="heroActions">${btn('plans',ic('repeat-2',17)+'开始自由训练','primary lime')}${btn('planner:open',ic('calendar-days',17)+'查看计划','ghost white')}</div></div>`:`<div class="hero"><div class="photo" style="background-image:url(./assets/${p.id}.webp)"></div><div class="veil"></div>
   <div class="kicker"><i></i>${displayPlan.tag}${template?'':(db.edits[planKey()]?' · 已调整':'')}</div>
   <h2>${esc(displayPlan.name)}</h2><div class="facts"><span>${ic('clock-3',17)}约 ${db.minutes} 分钟</span><span>${ic('list-checks',18)}${list.length} 项训练</span></div>
   <div class="heroActions">${btn(t?'resume':'start',ic('play',18)+(t?'继续训练':'开始训练'),'primary lime')}${btn('plans',ic('repeat-2',17)+'换课','ghost white')}</div></div>`;
-  app.innerHTML=heading('今日训练',`<span class="date">${ic('calendar-days',18)}${fmt(Date.now())}</span>`)+`<div class="columns"><div class="left">${t?`<div class="notice split"><span>进行中 · ${esc(t.name)}</span>${btn('resume','回到跟练','linkbtn')}</div>`:''}${hero}
-  <section class="panel workout"><div class="split"><h2>训练安排</h2>${btn('edit',ic('sliders-horizontal',16)+'调整动作','linkbtn')}</div>
+  const workout=restDay?`<section class="panel workout"><h2>今天没有排定训练</h2><p class="muted">恢复日不会自动加载上一节课程。你可以休息，也可以从“开始自由训练”选择其他课程。</p>${btn('planner:open',ic('calendar-days',16)+'调整本周计划','secondary full')}</section>`:`<section class="panel workout"><div class="split"><h2>训练安排</h2>${btn('edit',ic('sliders-horizontal',16)+'调整动作','linkbtn')}</div>
   ${template?`<div class="duration"><span>模板动作可继续调整</span>${btn('template:manage',ic('layers',16)+'管理模板','linkbtn')}</div>`:`<div class="duration"><span>可用时间</span>${group('duration',[30,45,60].map(n=>[n,n+' 分钟']),db.minutes)}</div>`}
   ${list.map(s=>btn('detail:'+s.id,`${thumb(s.id)}<div class="grow"><h3>${move(s.id).name}</h3><span class="muted">${s.phase} · ${move(s.id).muscle}${s.rest?' · 休息 '+s.rest+' 秒':''}</span><div class="moveLabels homeLabels">${moveLabelMarkup(move(s.id),true)}</div></div><span class="rx">${prescription(s)}</span>${ic('chevron-right',17)}`,'exercise')).join('')}
-  <div class="guide">${ic('info',17)}<div>${esc(PLAN_GUIDE.text)} ${btn('guide','课程依据','inline')}</div></div></section></div><aside>${weekCard()}${articleFeature()}</aside></div>`;
+  <div class="guide">${ic('info',17)}<div>${esc(PLAN_GUIDE.text)} ${btn('guide','课程依据','inline')}</div></div></section>`;
+  app.innerHTML=heading('今日训练',`<span class="date">${ic('calendar-days',18)}${fmt(Date.now())}${planDateNote?` · ${esc(planDateNote)}`:''}</span>`)+`<div class="columns"><div class="left">${t?`<div class="notice split"><span>进行中 · ${esc(t.name)}</span>${btn('resume','回到跟练','linkbtn')}</div>`:''}${todaySession?`<div class="notice split"><span>今天安排：${esc(todaySession.name)} · ${todaySession.minutes} 分钟</span>${btn('planner:open','查看周计划','linkbtn')}</div>`:''}${hero}${workout}</div><aside>${weekCard()}${articleFeature()}</aside></div>`;
 }
 function choosePlan(){
   const active=db.activeTemplate;
   const templates=db.templates||[];
   const templateRows=templates.length?templates.map(t=>{const formal=t.steps.filter(s=>s.phase==='力量'&&stepType(s)!=='warmup'),muscles=[...new Set(formal.map(s=>move(s.id).muscle))].slice(0,4).join(' · ');return `<div class="templateRow ${active===t.id?'selected':''}"><button type="button" class="templateMain" data-a="template:use:${t.id}"><span class="grow"><b>${esc(t.name)}</b><small>${t.steps.length} 个动作 · ${t.steps.reduce((n,s)=>n+s.sets,0)} 组${muscles?' · '+esc(muscles):''}</small></span>${active===t.id?ic('circle-check'):''}</button><div class="templateActions">${ib('template:edit:'+t.id,'pencil','编辑模板')}${ib('template:copy:'+t.id,'copy','复制模板')}${ib('template:delete:'+t.id,'trash-2','删除模板')}</div></div>`}).join(''):`<p class="muted">还没有自定义模板。你可以从今天的训练安排开始创建。</p>`;
-  modal('选择课程',`<p class="muted">每套都可选 30、45 或 60 分钟，也能自定义内容。</p>`+PLANS.map(p=>btn('plan:'+p.id,`<img alt="" src="./assets/${p.id}.webp"><div class="grow"><h3>${p.name}</h3><p>${p.desc}</p></div>${!active&&db.plan===p.id?ic('circle-check'):''}`,'choice '+(!active&&db.plan===p.id?'selected':''))).join('')+`<div class="rule"></div><div class="split"><h3>我的训练模板</h3>${btn('template:new',ic('plus',17)+'新建','linkbtn')}</div>${templateRows}<p class="muted">切换课程或模板不会改动正在进行的训练。</p>`)
+  modal('选择课程',`<p class="muted">每套都可选 30、45 或 60 分钟，也能自定义内容。</p>${btn('planner:open',ic('calendar-days',17)+'生成一周计划','secondary full')}<div class="rule"></div>`+PLANS.map(p=>btn('plan:'+p.id,`<img alt="" src="./assets/${p.id}.webp"><div class="grow"><h3>${p.name}</h3><p>${p.desc}</p></div>${!active&&db.plan===p.id?ic('circle-check'):''}`,'choice '+(!active&&db.plan===p.id?'selected':''))).join('')+`<div class="rule"></div><div class="split"><h3>我的训练模板</h3>${btn('template:new',ic('plus',17)+'新建','linkbtn')}</div>${templateRows}<p class="muted">切换课程或模板不会改动正在进行的训练。</p>`)
+}
+function plannerOpen(){
+  const planner=window.LiftdayPlanner;if(!planner)return toast('计划生成器尚未加载');
+  const savedInput=db.weekPlan?.input||{};
+  const input=planner.normalizeInput({goal:savedInput.goal||'health',frequency:Number(savedInput.frequency)||3,minutes:Number(savedInput.minutes)||45,experience:savedInput.experience||'beginner'});
+  modal('生成一周计划',`<p class="muted">先生成一份可调整的周计划预览。它会组合现有课程，不会自动替代已保存的训练记录。</p><div class="plannerForm">
+  <label>训练目标<select id="planner-goal">${Object.entries(planner.goalLabels).map(([id,label])=>`<option value="${id}" ${input.goal===id?'selected':''}>${label}</option>`).join('')}</select></label>
+  <label>每周训练天数<select id="planner-frequency">${[2,3,4].map(n=>`<option value="${n}" ${Number(input.frequency)===n?'selected':''}>${n} 天</option>`).join('')}</select></label>
+  <label>每次可用时长<select id="planner-minutes">${[30,45,60].map(n=>`<option value="${n}" ${Number(input.minutes)===n?'selected':''}>${n} 分钟</option>`).join('')}</select></label>
+  <label>训练经验<select id="planner-experience">${Object.entries(planner.experienceLabels).map(([id,label])=>`<option value="${id}" ${input.experience===id?'selected':''}>${label}</option>`).join('')}</select></label>
+  ${btn('planner:generate','生成预览','primary full')}${btn('close','取消','secondary full')}</div>`,true)
+}
+function plannerGenerate(){
+  if(!window.LiftdayPlanner)return toast('计划生成器尚未加载');
+  plannerDraft=window.LiftdayPlanner.generate({goal:$('#planner-goal')?.value,frequency:$('#planner-frequency')?.value,minutes:$('#planner-minutes')?.value,experience:$('#planner-experience')?.value});
+  plannerPreview(plannerDraft)
+}
+function plannerPreview(plan){
+  if(!plan?.sessions?.length)return toast('暂时无法生成计划');
+  const rules=plan.rules?.length?`<p class="plannerRules">依据：${plan.rules.map(rule=>`${esc(rule.name)}（${esc(rule.status)}）`).join(' · ')}</p>`:'';
+  const warnings=plan.warnings?.length?`<div class="plannerWarnings"><b>生成提示</b><ul>${plan.warnings.map(item=>`<li>${esc(item)}</li>`).join('')}</ul></div>`:'';
+  const sessions=plan.sessions.map(session=>`<div class="plannerSession"><div class="split"><b>${esc(session.day)} · ${esc(session.name)}</b><span>${session.minutes} 分钟</span></div><p>${esc(session.tag||'综合训练')} · ${session.steps.length} 项动作 · ${session.steps.reduce((total,step)=>total+(Number(step.sets)||0),0)} 组</p><small>${session.steps.filter(step=>step.phase==='力量').slice(0,4).map(step=>move(step.id)?.name||step.id).join(' · ')}</small></div>`).join('');
+  modal('一周计划预览',`<p class="muted">目标：${esc(window.LiftdayPlanner.goalLabels[plan.input.goal])} · ${plan.input.frequency} 天/周 · ${plan.input.minutes} 分钟/次 · ${esc(window.LiftdayPlanner.experienceLabels[plan.input.experience])}</p>${warnings}${sessions}${rules}<p class="caption">保存后首页会按星期显示当天安排；休息日会明确标为恢复日。训练记录不会被改动。</p>${btn('planner:save','保存一周计划','primary full')}${btn('planner:back','返回调整','secondary full')}`,true)
+}
+function plannerSave(){
+  if(!plannerDraft?.sessions?.length)return;
+  db.weekPlan=copy(plannerDraft);db.weekPlan.activeDate='';db.plan=plannerDraft.sessions[0].planId;db.minutes=plannerDraft.input.minutes;db.activeTemplate=null;
+  const ok=save();plannerDraft=null;shut();home();if(ok)toast('一周计划已保存，今日安排已按星期更新')
 }
 let templateEditingId='';
 function templateNew(){
@@ -245,12 +305,13 @@ function readEditor(){
 
 let offlineReady=false,previewScroll=0,waitingUpdate=false;
 function settings(){
+  const safetyText=db.safety?.cleared&&db.safety.checkedAt?`已完成训练前自查（${fmt(db.safety.checkedAt,false)}）`:'尚未完成训练前自查';
   modal('设置与数据',`<div class="settingHead"><img src="./assets/icon-180.png" alt="" width="56" height="56"><div><h3>练刻 · LIFT DAY</h3><span class="muted" id="status">${cacheText()}</span></div></div>
     <h3>安装到 iPhone</h3><p>用 Safari 打开本站，轻点「分享」再选「添加到主屏幕」。如有「作为网页 App 打开」，请将它开启。首次从桌面打开时保持联网，等到上方显示“离线内容已就绪”。</p>
     <div class="rule"></div><h3>备份与恢复</h3><p>记录仅保存在当前浏览器或已安装的 App 中。换设备、清理网站数据、删除图标或从浏览器切到桌面版前请导出备份。备份包含你的个人记录，请妥善保管。</p>
     ${btn('export',ic('download',18)+'导出 JSON 备份','primary full')}${btn('import',ic('upload',18)+'从备份恢复','secondary full')}
-    <div class="rule"></div><h3>内容与安全</h3><p>课程供健康成年人参考。图示为简化动作，请先核对器械型号与现场说明。若有伤病或拿不准动作，请咨询专业人员。如感到胸痛、头晕或其他不适，请立即停止训练并按需就医。</p>
-    ${btn('guide','课程依据与参考资料','linkbtn')}<p class="caption">动作库含 146 个去重动作，其中 121 个 CC0-1.0 补充动作配有同名封面和同源无声循环视频；精编动作若没有严格匹配片段，会提供 B 站中文教学搜索入口并明确标注未逐条审核。视频只在动作详情中加载，不进入离线缓存。知识库含研究速读和 USDA SR Legacy 2018 食物参考，进度页还可以记录每日饮食并按热量、蛋白质、碳水和脂肪目标查看当天汇总。营养数据仅作通用参考，不是医疗或个体化处方。</p><p class="caption">封面摄影来自 Unsplash，动作示意图为原创绘制。界面图标采用 Lucide。外部参考资料需联网查看。</p><p class="caption">应用会在联网时检查更新，新版可在这里立即切换。</p>${btn(waitingUpdate?'applyUpdate':'checkUpdate',ic(waitingUpdate?'download':'refresh-cw',16)+(waitingUpdate?'立即更新':'检查更新'),'secondary full','id="updateAction"')}`)
+    <div class="rule"></div><h3>内容与安全</h3><p>课程供健康成年人参考。图示为简化动作，请先核对器械型号与现场说明。若有伤病或拿不准动作，请咨询专业人员。如感到胸痛、头晕或其他不适，请立即停止训练并按需就医。</p><div class="safetyStatus"><span>${esc(safetyText)}</span>${btn('safety:reset','重新自查','linkbtn')}</div>
+    ${btn('guide','课程依据与参考资料','linkbtn')}<p class="caption">动作库含 146 个去重动作，其中 121 个 CC0-1.0 补充动作完成来源映射；117 个显示同名真人首帧，4 个已确认错配的封面和视频停用并显示待补状态。15 个精编动作也因缺少严格匹配真人素材而显示“真人封面待补”，不再用近似动画冒充。视频只在动作详情中加载，不进入离线缓存。知识库含研究速读和 USDA SR Legacy 2018 食物参考，进度页还可以记录每日饮食并按热量、蛋白质、碳水和脂肪目标查看当天汇总。营养数据仅作通用参考，不是医疗或个体化处方。</p><p class="caption">动作封面优先使用与动作视频同一 slug 的真人首帧；已抽查发现错配时会停用素材。界面图标采用 Lucide。外部参考资料需联网查看。</p><p class="caption">应用会在联网时检查更新，新版可在这里立即切换。</p>${btn(waitingUpdate?'applyUpdate':'checkUpdate',ic(waitingUpdate?'download':'refresh-cw',16)+(waitingUpdate?'立即更新':'检查更新'),'secondary full','id="updateAction"')}`)
 }
 function cacheText(){return waitingUpdate?'新版本已下载，点击“立即更新”即可切换':offlineReady?'离线内容已就绪':'离线内容尚未就绪，请保持联网'}
 function showCache(){
@@ -337,6 +398,16 @@ function act(button){
     case 'restore':return confirmRestore();
     case 'prog':return progressAction(a,b,c);
     case 'plans':return choosePlan();
+    case 'planner':
+      if(b==='open')return plannerOpen();
+      if(b==='generate')return plannerGenerate();
+      if(b==='save')return plannerSave();
+      if(b==='back')return plannerOpen();
+      return;
+    case 'safety':
+      if(b==='confirm')return confirmSafetyScreen();
+      if(b==='reset'){db.safety={cleared:false,checkedAt:0};save();return safetyScreen();}
+      return;
     case 'plan':db.plan=b;db.activeTemplate=null;save();shut();return home();
     case 'duration':db.minutes=Number(b);save();return home();
     case 'template':
@@ -351,6 +422,9 @@ function act(button){
       return;
     case 'guide':return guide();
     case 'detail':return detail(b);
+    case 'feedback':return feedback(b);
+    case 'feedbackSave':return saveFeedback(b);
+    case 'feedbackCopy':return copyFeedback(b);
     case 'read':return article(b);
     case 'fav':return toggleFav(b);
     case 'skill':db.skills[inspectId]=b;button.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===button));save();if($('#results'))updateResults();return;
