@@ -44,7 +44,11 @@ function updateResults(){
     const text=(lib?[x.name,x.en,x.equipment,x.primaryMuscleLabel||x.muscle,x.cue,labelText]:[x.title,x.answer,x.detail,x.source,x.category]).join(' ').toLowerCase();
     return matchesFilter&&text.includes(query.trim().toLowerCase());
   });
-  $('#results').innerHTML=found.map(x=>`<div class="panel item">${fav(x.id)}${lib?btn('detail:'+x.id,`<div class="picture">${pose(x.id,1)}</div><div class="cardbody"><span class="eyebrow">${esc(x.primaryMuscleLabel||x.muscle)} · ${x.level}</span><h3>${x.name}</h3><div class="moveLabels">${moveLabelMarkup(x,true)}</div><span class="muted">${x.equipment}${db.skills[x.id]?' · '+esc(db.skills[x.id]):''}</span></div>`,'movecard'):btn('read:'+x.id,`<span class="eyebrow">${x.category}</span><h3>${esc(x.title)}</h3><p class="clamp">${esc(x.answer)}</p><span class="by">${ic('badge-check',16)} ${esc(x.source)}</span>`,'textcard')}</div>`).join('')||`<div class="empty">${ic('search',30)}<p>${filter==='已收藏'&&!query?'点书签即可收藏到这里。':'没有找到相关内容，试试其他关键词。'}</p>${btn('clear','查看全部','linkbtn')}</div>`;
+  const ordered=lib?[
+    ...found.filter(x=>!['needs-real-poster','source-mismatch'].includes(x.contentAudit?.coverStatus)),
+    ...found.filter(x=>['needs-real-poster','source-mismatch'].includes(x.contentAudit?.coverStatus))
+  ]:found;
+  $('#results').innerHTML=ordered.map(x=>`<div class="panel item">${fav(x.id)}${lib?btn('detail:'+x.id,`<div class="picture">${pose(x.id,1)}</div><div class="cardbody"><span class="eyebrow">${esc(x.primaryMuscleLabel||x.muscle)} · ${x.level}</span><h3>${x.name}</h3><div class="moveLabels">${moveLabelMarkup(x,true)}</div><span class="muted">${x.equipment}${db.skills[x.id]?' · '+esc(db.skills[x.id]):''}</span></div>`,'movecard'):btn('read:'+x.id,`<span class="eyebrow">${x.category}</span><h3>${esc(x.title)}</h3><p class="clamp">${esc(x.answer)}</p><span class="by">${ic('badge-check',16)} ${esc(x.source)}</span>`,'textcard')}</div>`).join('')||`<div class="empty">${ic('search',30)}<p>${filter==='已收藏'&&!query?'点书签即可收藏到这里。':'没有找到相关内容，试试其他关键词。'}</p>${btn('clear','查看全部','linkbtn')}</div>`;
 }
 function foodCalcMarkup(k){
   if(!k?.nutrientsPer100g)return '';
