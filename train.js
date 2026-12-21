@@ -122,7 +122,7 @@ function educationMarkup(m){
     ${safety.stop||safety.setupCheck?`<div class="educationBlock safetyBlock"><b>安全边界</b><ul>${educationList([
       ['停止信号',safety.stop],['器械检查',safety.setupCheck]
     ].filter(([,text])=>text), ([label,text])=>`${label}：${text}`)}</ul></div>`:''}
-    ${evidence.length?`<div class="educationSources"><span>依据与范围：</span>${evidence.map(item=>`<a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${esc(item.title||item.sourceId)}</a>`).join(' · ')}<small>仅保留来源链接和自写摘要，不代表来源逐字复制。</small></div>`:''}
+    ${evidence.length?`<div class="educationSources"><span>依据与适用范围：</span>${evidence.map(item=>`<div class="educationSourceItem"><a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${esc(item.title||item.sourceId)}</a><small>${esc(item.claimScope||'该来源的适用范围尚未说明。')}</small></div>`).join('')}<small>动作文案为应用自写摘要；来源不会自动为未标明范围的建议背书。</small></div>`:''}
   </section>`;
 }
 function feedbackRecords(){
