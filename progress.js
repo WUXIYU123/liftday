@@ -100,10 +100,13 @@ function progMuscles(){
     }
   }
   const sorted=[...totals].sort((a,b)=>b[1]-a[1]);
+  const volumeRule=window.evidenceRule?.('RT_WEEKLY_VOLUME_REFERENCE'),reference=Number(volumeRule?.value?.reference);
+  const referenceText=Number.isFinite(reference)?`肌肥大目标常见参考中心点约 ${reference} 组/肌群/周，仅作起始参考，不是硬性达标线。`:'';
   return `<section class="panel pg-box">${progHeading('本周训练部位')}
   ${sorted.length?`<div class="pg-muscles">${sorted.map(([name,total])=>`<div class="pg-bar"><span>${esc(name)}</span><span><i style="width:${100*total/sorted[0][1]}%"></i></span><b>${total} 组</b></div>`).join('')}</div>
-  <p class="pg-caption">每组只计入动作的主要训练部位。</p>`:
+  <p class="pg-caption">每组只计入动作的主要训练部位。${referenceText}</p>`:
   `<p class="pg-note">本周还没有力量训练记录。完成后可查看各部位的组数分布。</p>`}
+  ${!sorted.length&&referenceText?`<p class="pg-caption">${referenceText}</p>`:''}
   ${minutes?`<div class="pg-cardio">${ic('activity',18)}步行与骑行合计 ${minutes} 分钟，含热身与整理。</div>`:''}</section>`;
 }
 function progExercise(){

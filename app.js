@@ -189,7 +189,9 @@ function templateConfirmDelete(id){
 function guide(){
   const sources=(PLAN_GUIDE.evidenceSources||[]).map(id=>window.EVIDENCE_SOURCE_BY_ID?.[id]).filter(Boolean);
   const evidence=sources.length?`<h3>本地证据注册表</h3><ul>${sources.map(source=>`<li>${esc(source.title)} · ${esc(source.year)}</li>`).join('')}</ul>`:'';
-  modal('课程依据',`<p>${esc(PLAN_GUIDE.text)}</p><p>组数、次数和时长是可调整的模板，包含换器械与休息的预计时间。调整动作后，实际用时会有变化。</p>${evidence}${[PLAN_GUIDE,...PLAN_GUIDE.references].map(link).join('')}`)
+  const rules=(PLAN_GUIDE.evidenceRules||[]).map(id=>window.evidenceRule?.(id)).filter(Boolean);
+  const ruleText=rules.length?`<h3>本地参数规则</h3><ul>${rules.map(rule=>`<li>${esc(rule.name)} · ${esc(rule.status)}</li>`).join('')}</ul>`:'';
+  modal('课程依据',`<p>${esc(PLAN_GUIDE.text)}</p><p>组数、次数和时长是可调整的模板，包含换器械与休息的预计时间。调整动作后，实际用时会有变化。</p>${evidence}${ruleText}${[PLAN_GUIDE,...PLAN_GUIDE.references].map(link).join('')}`)
 }
 function chooseMoves(mode,index){
   const cur=mode==='swap'?activeStep():editor?.[index];

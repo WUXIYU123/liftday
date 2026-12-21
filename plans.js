@@ -1,10 +1,18 @@
 // Each variant contains independent, editable steps. An exercise may reappear
 // in a different phase (e.g. cycling at a steady pace and then cooling down).
 (() => {
+  const ruleValue=id=>window.evidenceRule?.(id)?.value||{};
+  const frequencyRule=ruleValue('RT_FREQUENCY_MIN');
+  const volumeRule=ruleValue('RT_WEEKLY_VOLUME_REFERENCE');
+  const restRule=ruleValue('RT_REST_INTERVAL_DEFAULT');
+  const frequency=Number(frequencyRule.min)||2;
+  const volumeReference=Number(volumeRule.reference)||10;
+  const restMin=Number(restRule.min)||60;
+  const restMax=Number(restRule.max)||120;
   const warm = (target, note = '从轻松步行开始，逐渐加快脚步。') =>
     ({ id: 'treadmill', sets: 1, target, rest: 0, phase: '热身', note });
   const lift = (id, sets, target, rest, note) =>
-    ({ id, sets, target, rest, phase: '力量', note });
+    ({ id, sets, target, rest: rest ?? Math.round((restMin+restMax)/2), phase: '力量', note });
   const ride = (target, note = '逐步加速，保持能交谈但不易唱歌的强度。') =>
     ({ id: 'bike', sets: 1, target, rest: 0, phase: '有氧', note });
   const cool = (id = 'treadmill') => ({
@@ -13,10 +21,11 @@
   });
 
   window.PLAN_GUIDE = {
-    text: '供健康成年人参考。时长含调节器械、试做和休息。先用轻负荷熟悉动作，姿势不稳就减重或减次，有疼痛就停止。组次和休息可调整，无需练到力竭。',
+    text: `供健康成年人参考。时长含调节器械、试做和休息。先用轻负荷熟悉动作，姿势不稳就减重或减次，有疼痛就停止。组次和休息可调整，无需练到力竭。以一般力量与健康为目标时，可把每周至少 ${frequency} 天抗阻训练作为起点；以肌肥大为目标时，每肌群约 ${volumeReference} 组/周只是参考中心点，不是硬性达标线。常规力量训练的组间休息默认参考 ${restMin}–${restMax} 秒，需按动作和表现调整。`,
     source: 'ACSM · 健康成年人抗阻训练指南解读（2026）',
     url: 'https://acsm.org/resistance-training-guidelines-update-2026/',
     evidenceSources: ['ACSM_GUIDELINES_12E', 'NSCA_ESSENTIALS_5E', 'ACSM_RT_2026'],
+    evidenceRules: ['RT_FREQUENCY_MIN', 'RT_WEEKLY_VOLUME_REFERENCE', 'RT_REST_INTERVAL_DEFAULT'],
     references: [
       { source: '美国心脏协会 · 热身与整理', url: 'https://www.heart.org/en/healthy-living/exercise-and-physical-activity/fitness-basics/warm-up-cool-down' },
       { source: '美国 CDC · 用说话测试判断有氧强度', url: 'https://www.cdc.gov/physical-activity-basics/measuring/index.html' },
