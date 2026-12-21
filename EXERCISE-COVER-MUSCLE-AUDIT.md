@@ -10,9 +10,9 @@
 
 - 去重动作：146 个。
 - 精编动作：25 个；严格同动作真人首帧 10 个，真人封面待补 15 个。
-- 补充动作：121 个；117 个使用同名 source slug 真人首帧，4 个已确认来源错配并停用封面/视频。
-- 已确认来源错配：`machine-shrug`、`hip-flexor-lacrosse-ball`、`knee-break-ankle-mobilization`、`plantar-fascia-lacrosse-ball`。
-- 视觉核对：已检查补充动作首帧联系图并抽查完整片段；其余来源映射仍保留动作问题反馈入口，不把自动映射描述成全库逐帧人工验收。
+- 补充动作：121 个；118 个使用同名 source slug 真人首帧，3 个已确认来源错配并停用封面/视频。
+- 已确认来源错配：`machine-shrug`、`hip-flexor-lacrosse-ball`、`plantar-fascia-lacrosse-ball`。
+- 视觉核对：已检查补充动作首帧联系图并抽查完整片段；其余来源映射仍保留动作问题反馈入口；训练部位和器械标签已逐项核对，但不把自动映射描述成全库逐帧人工验收。
 - 训练部位：每个动作都显示主要训练部位/目标区域和协同部位；有氧、活动度、放松和爆发力作为“训练类型”单独显示，不把训练形式混成肌肉部位。
 
 ## 逐项核对规则
@@ -159,7 +159,7 @@
 | 坐姿哑铃提踵 | 同名真人首帧：`seated-dumbbell-calf-raise` | 比目鱼肌 | 腓肠肌 | source slug 已核对 |
 | 驴式提踵 | 同名真人首帧：`donkey-calf-raise` | 腓肠肌 | 比目鱼肌 | source slug 已核对 |
 | 45度勾脚尖提胫 | 同名真人首帧：`45-degree-toe-raise` | 胫骨前肌 | 小腿 | source slug 已核对 |
-| 垫片屈膝踝关节灵活性训练 | 真人封面待补：来源 `knee-break-ankle-mobilization` 已停用 | 踝部 | 小腿 | 来源错配，待补素材 |
+| 垫片屈膝踝关节灵活性训练 | 同名真人首帧：`knee-break-ankle-mobilization` | 踝部 | 小腿 | 来源已复核 · 可用 |
 | 胫骨前肌泡沫轴放松 | 同名真人首帧：`foam-rolling-anterior-calf` | 小腿前侧 | — | source slug 已核对 |
 | 抱腿开髋走 | 同名真人首帧：`cradle-walk` | 髋部 | 臀部 | source slug 已核对 |
 | 四足跪撑绕膝 | 同名真人首帧：`fire-hydrant-circles` | 臀中肌 | 髋部 | source slug 已核对 |
@@ -200,7 +200,7 @@
 
 - **器械耸肩（machine-shrug）**：来源视频画面演示为杠铃耸肩，和器械耸肩不一致。
 - **屈髋肌筋膜球放松（hip-flexor-lacrosse-ball）**：来源片段没有展示筋膜球，已停用封面和视频。
-- **垫片屈膝踝关节灵活性训练（knee-break-ankle-mobilization）**：来源片段没有展示垫片放置方式，已停用封面和视频。
+- **垫片屈膝踝关节灵活性训练（knee-break-ankle-mobilization）**：已复核，画面确实使用杠铃片完成踝背屈活动度练习，恢复为可用素材。
 - **足底筋膜球放松（plantar-fascia-lacrosse-ball）**：首帧显示按摩球在脚旁地面，没有显示足底滚压，已停用封面和视频。
 
 这些条目仍保留文字说明和问题反馈入口，等待真正匹配的真人素材。

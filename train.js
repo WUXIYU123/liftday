@@ -74,6 +74,41 @@ function contentAuditStatus(m){
   if(a.coverStatus==='source-mismatch')return `<div class="contentAudit pendingAudit"><span class="auditBadge pending">来源素材错配</span><span>封面和视频已停用，等待匹配素材 · ${esc(a.checkedAt)}</span></div>`;
   return `<div class="contentAudit pendingAudit"><span class="auditBadge pending">来源已映射</span><span>封面、器械和肌群待人工复核 · ${esc(a.checkedAt)}</span></div>`;
 }
+function educationList(items, mapper){
+  return (items || []).map(item => `<li>${esc(mapper(item))}</li>`).join('');
+}
+function educationMarkup(m){
+  const e=m.education;
+  if(!e)return '';
+  const p=e.preparation||{};
+  const b=e.bracingBreathing||{};
+  const r=e.romControl||{};
+  const cues=(e.cues||[]).slice(0,3);
+  const faults=e.faultFix||[];
+  const fits=e.individualFit||[];
+  const safety=e.safety||{};
+  const evidence=e.evidence||[];
+  const level=e.contentLevel==='curated'?'精编教学摘要':'来源字段整理 · 待逐项人工复核';
+  return `<section class="educationPanel">
+    <div class="educationHeader"><h3>动作要点</h3><span class="educationLevel">${esc(level)}</span></div>
+    <div class="educationBlock"><b>准备与检查</b><ul>${educationList([
+      ['器械调节',p.equipmentAdjustments],['身体位置',p.bodyPosition],['握法/站距',p.gripOrStance],['开始前',p.startCheck]
+    ].filter(([,text])=>text), ([label,text])=>`${label}：${text}`)}</ul></div>
+    ${b.brace||b.inhale||b.exhale?`<div class="educationBlock"><b>核心与呼吸</b><ul>${educationList([
+      ['核心',b.brace],['吸气',b.inhale],['呼气',b.exhale]
+    ].filter(([,text])=>text), ([label,text])=>`${label}：${text}`)}</ul></div>`:''}
+    ${cues.length?`<div class="educationBlock"><b>组间速览 · ${cues.length} 条口令</b><ol class="cueList">${educationList(cues, item=>item.text||item)}</ol></div>`:''}
+    <div class="educationBlock"><b>行程与控制</b><ul>${educationList([
+      ['活动范围',r.range],['速度',r.tempo],['停顿',r.pause],['结束条件',r.stopRule]
+    ].filter(([,text])=>text), ([label,text])=>`${label}：${text}`)}</ul></div>
+    ${faults.length?`<div class="educationBlock"><b>常见错误 → 快修</b><div class="faultList">${faults.map(item=>`<div class="faultItem ${item.severity==='stop'?'stopFault':''}"><strong>${esc(item.fault)}</strong><span>${esc(item.fix)}</span></div>`).join('')}</div></div>`:''}
+    ${fits.length?`<div class="educationBlock"><b>个体适配</b><div class="fitList">${fits.map(item=>`<div class="fitItem"><strong>${esc(item.when)}</strong><span>${esc(item.adjustment)}</span><small>${esc(item.reason)}</small></div>`).join('')}</div></div>`:''}
+    ${safety.stop||safety.setupCheck?`<div class="educationBlock safetyBlock"><b>安全边界</b><ul>${educationList([
+      ['停止信号',safety.stop],['器械检查',safety.setupCheck]
+    ].filter(([,text])=>text), ([label,text])=>`${label}：${text}`)}</ul></div>`:''}
+    ${evidence.length?`<div class="educationSources"><span>依据与范围：</span>${evidence.map(item=>`<a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${esc(item.title||item.sourceId)}</a>`).join(' · ')}<small>仅保留来源链接和自写摘要，不代表来源逐字复制。</small></div>`:''}
+  </section>`;
+}
 function feedbackRecords(){
   try{const value=JSON.parse(localStorage.getItem('liftday-content-feedback-v1')||'[]');return Array.isArray(value)?value:[]}catch{return []}
 }
@@ -109,9 +144,9 @@ function detail(id){
   <div class="caption">动作示意，具体机型请以现场铭牌和厂家说明为准。</div>
   ${contentAuditStatus(m)}
   <div class="answer">${esc(m.cue)}</div>
-  <article><h3>准备与调节</h3><p>${esc(m.setup)}</p><h3>${m.techniqueCues?'动作提示':'动作分解'}</h3>
-  <ol>${m.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol><h3>常见错误与改正</h3><p>${esc(m.mistake)}</p>
-  ${link(m)}<div class="contentAuditActions">${btn('feedback:'+id,'报告动作问题','secondary full')}</div></article><div class="rule"></div>
+  ${educationMarkup(m)}
+  ${m.education?`<div class="contentAuditActions">${btn('feedback:'+id,'报告动作问题','secondary full')}</div>`:`<article><h3>准备与调节</h3><p>${esc(m.setup)}</p><h3>${m.techniqueCues?'动作提示':'动作分解'}</h3>
+  <ol>${m.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol><h3>常见错误与改正</h3><p>${esc(m.mistake)}</p>${link(m)}<div class="contentAuditActions">${btn('feedback:'+id,'报告动作问题','secondary full')}</div></article>`}<div class="rule"></div>
   <h3>我的器械与设置</h3><p class="muted">记录这台器械的编号、座椅档位或个人提示。</p>
   <input id="note" type="text" maxlength="120" placeholder="例如，2 号机，座椅 4 档" aria-label="器械与设置" value="${esc(db.notes[id]||'')}">
   <div class="split skill"><b>动作掌握</b>${group('skill',['初学','复习','熟悉'].map(v=>[v,v]),db.skills[id]||'初学')}</div>
@@ -207,6 +242,7 @@ function train(){
   ${btn('timerStop','结束休息','primary full')}</div>`;
   else main=`<div class="split"><div><h2>${m.name}</h2><p class="muted">${st.phase} · 第 ${recorded+1} / ${st.sets} 组</p></div>${btn('detail:'+m.id,ic('book-open',17)+'动作要点','linkbtn')}</div>
   ${instruction(m)}<div class="motivation">${esc(st.note||m.cue)}${m.id==='deadbug'?' 左右各做一次计为一次。':''}</div>
+  ${m.education?.cues?.length?`<div class="sessionCues" aria-label="动作口令">${m.education.cues.slice(0,3).map(item=>`<span>${esc(item.text||item)}</span>`).join('')}</div>`:''}
   ${db.notes[m.id]?`<p class="muted">我的设置 · ${esc(db.notes[m.id])}</p>`:''}
   ${last?`<p class="muted">上次记录 · ${logLabel(last)}，请核实器械与负荷</p>${progressionHint(m,st,last)}`:''}
   ${timed(m)?`<div class="singleTimer">${t?`<strong id="cd">${clock(deltaFromTimer(t))}</strong>${btn('timerToggle',ic(t.end?'pause':'play',16)+(t.end?'暂停':'继续'),'secondary')}${btn('timerStop','结束计时','linkbtn')}`:btn('timer',ic('timer')+`开始计时`,'secondary full')}</div>`:''}

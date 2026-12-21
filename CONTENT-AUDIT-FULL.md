@@ -2,13 +2,13 @@
 
 核对日期：2026 年 12 月 21 日
 
-这份清单覆盖 146 个去重动作。25 个应用内精编动作沿用高频动作人工内容核对结论；121 个补充动作完成来源映射，其中 117 个显示同名真人首帧，4 个已确认来源错配并停用。联系图已整体抽查，并对可疑视频抽查完整片段；不把 slug 对应关系当成动作内容正确的证明。
+这份清单覆盖 146 个去重动作。25 个应用内精编动作沿用高频动作人工内容核对结论；121 个补充动作完成来源映射，其中 118 个显示同名真人首帧，3 个已确认来源错配并停用。联系图已整体抽查，并对可疑视频抽查完整片段；不把 slug 对应关系当成动作内容正确的证明。
 
 ## 汇总
 
 - 总动作：146
 - 精编动作：25，其中内容已核对 25
-- 补充动作：121，来源已映射、待人工复核 121；4 个已确认错配并停用素材
+- 补充动作：121，来源已映射、待人工复核 121；3 个已确认错配并停用素材
 - 严格同动作视频：10
 - B 站外部中文教学：11
 - 仅 B 站搜索入口：4
@@ -22,7 +22,7 @@
 
 ## 视觉抽查记录
 
-已检查 127 个补充动作首帧联系图，并对疑似项目抽查完整片段。确认 `machine-shrug` 实为杠铃耸肩、`hip-flexor-lacrosse-ball` 没有展示按摩球、`knee-break-ankle-mobilization` 没有展示垫片放置、`plantar-fascia-lacrosse-ball` 的球在脚旁而非足底；这 4 项已停用封面和视频。其他动作仍可通过详情页的问题反馈报告源素材错配。
+已检查 127 个补充动作首帧联系图，并对疑似项目抽查完整片段。确认 `machine-shrug` 实为杠铃耸肩、`hip-flexor-lacrosse-ball` 没有展示按摩球、`plantar-fascia-lacrosse-ball` 的球在脚旁而非足底；这 3 项已停用封面和视频。`knee-break-ankle-mobilization` 已复核，画面确实使用杠铃片完成踝背屈活动度练习，恢复为可用素材。其他动作仍可通过详情页的问题反馈报告源素材错配。
 
 ## 动作明细
 
@@ -156,7 +156,7 @@
 | ex-seated-dumbbell-calf-raise | 坐姿哑铃提踵 | 哑铃、平凳 | 比目鱼肌；协同：腓肠肌；类型：力量 | source slug: seated-dumbbell-calf-raise | 内置动作 | 来源已映射 · 待人工复核 |
 | ex-donkey-calf-raise | 驴式提踵 | 平凳 | 腓肠肌；协同：比目鱼肌；类型：力量 | source slug: donkey-calf-raise | 内置动作 | 来源已映射 · 待人工复核 |
 | ex-45-degree-toe-raise | 45度勾脚尖提胫 | 器械 | 胫骨前肌；协同：小腿；类型：孤立动作 | source slug: 45-degree-toe-raise | 内置动作 | 来源已映射 · 待人工复核 |
-| ex-knee-break-ankle-mobilization | 垫片屈膝踝关节灵活性训练 | 杠铃片 | 踝部；协同：小腿；类型：活动度 | 真人封面待补：来源 knee-break-ankle-mobilization 已停用 | 来源错配 · 已停用 | 来源错配 · 素材已停用 |
+| ex-knee-break-ankle-mobilization | 垫片屈膝踝关节灵活性训练 | 杠铃片 | 踝部；协同：小腿；类型：活动度 | source slug: knee-break-ankle-mobilization | 内置动作 | 来源已复核 · 可用 |
 | ex-foam-rolling-anterior-calf | 胫骨前肌泡沫轴放松 | 泡沫轴 | 小腿前侧；类型：放松 | source slug: foam-rolling-anterior-calf | 内置动作 | 来源已映射 · 待人工复核 |
 | ex-cradle-walk | 抱腿开髋走 | 自重 | 髋部；协同：臀部；类型：活动度 | source slug: cradle-walk | 内置动作 | 来源已映射 · 待人工复核 |
 | ex-fire-hydrant-circles | 四足跪撑绕膝 | 自重 | 臀中肌；协同：髋部；类型：活动度 | source slug: fire-hydrant-circles | 内置动作 | 来源已映射 · 待人工复核 |

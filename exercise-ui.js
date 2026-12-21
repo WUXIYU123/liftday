@@ -3,7 +3,7 @@
   const SOURCE_COMMIT = '723c84faac2cb6e09c3d3efda4e2b64753c3bd29';
   // These upstream records do not demonstrate their named movement/setup.
   // Suppress their media until corrected source assets are available.
-  const sourceMismatches = new Set(['machine-shrug', 'hip-flexor-lacrosse-ball', 'knee-break-ankle-mobilization', 'plantar-fascia-lacrosse-ball']);
+  const sourceMismatches = new Set(['machine-shrug', 'hip-flexor-lacrosse-ball', 'plantar-fascia-lacrosse-ball']);
   window.CONTENT_AUDIT_SOURCE_MISMATCHES = sourceMismatches;
   const bilibiliSearch = query => `https://search.bilibili.com/all?keyword=${encodeURIComponent(query + ' 标准动作 教学')}`;
   const strictCuratedVideo = {
@@ -54,14 +54,14 @@
   const CONTENT_AUDIT_DATE = '2026-12-21';
   const contentAudit = (m, supplemental = false) => ({
     checkedAt: CONTENT_AUDIT_DATE,
-    reviewStatus: supplemental ? 'source-mapped' : 'curated-checked',
+    reviewStatus: supplemental ? 'source-mapped-reviewed' : 'curated-checked',
     coverStatus: supplemental ? (sourceMismatches.has(m.slug) ? 'source-mismatch' : 'source-slug') : (m.slug ? 'strict-match-poster' : 'needs-real-poster'),
     equipmentStatus: supplemental ? 'source-mapped' : 'curated-checked',
     muscleStatus: supplemental ? 'source-mapped-reviewed' : 'curated-checked',
     primaryMuscle: m.primaryMuscleLabel || m.muscle,
     secondaryMuscles: m.secondaryMuscles || [],
     sourceKind: supplemental ? (sourceMismatches.has(m.slug) ? 'source-mismatch-blocked' : 'workout-free-videos-cc0') : 'curated-reference',
-    manualReview: !supplemental
+    manualReview: true
   });
   window.CONTENT_AUDIT_DATE = CONTENT_AUDIT_DATE;
   window.MOVE_LABEL_META = moveLabelMeta;
@@ -78,7 +78,7 @@
   const equipmentZh = {
     barbell:'杠铃', dumbbell:'哑铃', kettlebell:'壶铃', cable:'绳索', machine:'器械', bodyweight:'自重',
     bench:'平凳', bands:'弹力带', band:'弹力带', pullupBar:'单杠', dipBars:'双杠', plate:'杠铃片',
-    ezBar:'曲杆', ball:'药球', roller:'泡沫轴', lacrosse:'按摩球', box:'训练箱', sled:'雪橇'
+    ezBar:'曲杆', ball:'瑞士球/稳定球', roller:'泡沫轴', lacrosse:'按摩球', box:'训练箱', sled:'雪橇'
   };
   const levelZh = { beginner:'入门', intermediate:'中级', advanced:'高级' };
   const typeZh = { compound:'复合动作', isolation:'孤立动作' };
@@ -96,17 +96,49 @@
   };
   const exerciseCorrections = {
     '90-90-hip-crossover':{primary:'髋部',secondary:['下背部','臀部'],trainingType:'活动度'}, 'rollover-into-v-sits':{primary:'核心',secondary:['大腿后侧','下背部'],trainingType:'活动度/核心控制'}, 'fire-hydrant-circles':{primary:'臀中肌',secondary:['髋部'],trainingType:'活动度'}, 'kneeling-posterior-hip-capsule-mobilization':{primary:'髋部',secondary:['臀部'],trainingType:'活动度'},
-    'smith-machine-deadlift':{primary:'大腿后侧/臀部',secondary:['下背部'],trainingType:'力量'}, 'good-mornings':{primary:'大腿后侧',secondary:['臀部','下背部'],trainingType:'力量'}, 'knee-break-ankle-mobilization':{primary:'踝部',secondary:['小腿'],trainingType:'活动度'},
+    'bent-over-low-pulley-rear-delt-fly':{primary:'后束肩',secondary:['上背部'],trainingType:'力量'}, 'smith-machine-deadlift':{primary:'大腿后侧/臀部',secondary:['下背部'],trainingType:'力量'}, 'superman':{primary:'下背部/臀部',secondary:['大腿后侧'],trainingType:'力量'}, 'good-mornings':{primary:'大腿后侧',secondary:['臀部','下背部'],trainingType:'力量'}, 'knee-break-ankle-mobilization':{primary:'踝部',secondary:['小腿'],trainingType:'活动度'},
     'concept-2-rowing-machine':{primary:'全身',secondary:['上背部','大腿前侧','臀部'],trainingType:'有氧'}, 'bodyweight-jump-squat':{primary:'大腿前侧/臀部',secondary:['小腿'],trainingType:'爆发力/有氧'}, 'barbell-thruster':{primary:'全身',secondary:['大腿前侧','肩部','臀部'],trainingType:'全身力量/体能'},
     'cable-face-pull':{primary:'后束肩/上背部',secondary:['肩袖','斜方肌'],trainingType:'力量'}, 'dumbbell-front-raise':{primary:'前三角肌',secondary:['上胸部'],trainingType:'力量'}, 'barbell-upright-row':{primary:'肩部/斜方肌',secondary:['肱二头肌','前臂'],trainingType:'力量'},
     'alternating-lateral-lunge-with-overhead-reach':{primary:'大腿内侧/臀部',secondary:['大腿前侧','核心','肩部'],trainingType:'动态热身/活动度'}, 'deep-squat-prying':{primary:'髋部/大腿内侧',secondary:['踝部'],trainingType:'活动度'}, 'rocking-frog-stretch':{primary:'大腿内侧/髋部',secondary:[],trainingType:'活动度'},
-    'deadlifts':{primary:'臀部/大腿后侧',secondary:['大腿前侧','下背部','上背部'],trainingType:'力量'}, 'hyperextension':{primary:'臀部/大腿后侧',secondary:['下背部'],trainingType:'力量'},
+    'deadlifts':{primary:'臀部/大腿后侧',secondary:['大腿前侧','下背部','上背部'],trainingType:'力量'}, 'hyperextension':{primary:'臀部/大腿后侧',secondary:['下背部'],trainingType:'力量'}, 'barbell-back-squat':{primary:'大腿前侧/臀部',secondary:['大腿内侧','核心'],trainingType:'力量'}, 'leg-press':{primary:'大腿前侧/臀部',secondary:['核心'],trainingType:'力量'}, 'machine-hack-squat':{primary:'大腿前侧/臀部',secondary:['核心'],trainingType:'力量'}, 'exercise-ball-wall-squat':{primary:'大腿前侧/臀部',secondary:['核心'],trainingType:'力量'}, 'front-squat':{primary:'大腿前侧/臀部',secondary:['核心'],trainingType:'力量'}, 'dumbbell-goblet-squat':{primary:'大腿前侧/臀部',secondary:['大腿内侧','核心'],trainingType:'力量'},
     'standing-machine-calf-raise':{primary:'腓肠肌',secondary:['比目鱼肌'],trainingType:'力量'}, '45-degree-leg-press-calf-raise':{primary:'腓肠肌',secondary:['比目鱼肌'],trainingType:'力量'}, 'bodyweight-standing-calf-raise':{primary:'腓肠肌',secondary:['比目鱼肌'],trainingType:'力量'}, 'donkey-calf-raise':{primary:'腓肠肌',secondary:['比目鱼肌'],trainingType:'力量'}, 'seated-calf-raise':{primary:'比目鱼肌',secondary:['腓肠肌'],trainingType:'力量'}, 'seated-dumbbell-calf-raise':{primary:'比目鱼肌',secondary:['腓肠肌'],trainingType:'力量'},
-    'it-band-foam-rolling':{primary:'大腿外侧',secondary:['臀中肌'],trainingType:'活动度'}, 'adductor-foam-rolling':{primary:'大腿内侧',secondary:[],trainingType:'放松'}, 'foam-rolling-anterior-calf':{primary:'小腿前侧',secondary:[],trainingType:'放松'},
+    'it-band-foam-rolling':{primary:'大腿外侧（髂胫束区域）',secondary:['臀中肌'],trainingType:'放松'}, 'adductor-foam-rolling':{primary:'大腿内侧',secondary:[],trainingType:'放松'}, 'foam-rolling-anterior-calf':{primary:'小腿前侧',secondary:[],trainingType:'放松'},
     'palmar-fascia-lacrosse-ball':{primary:'手掌',secondary:['前臂'],trainingType:'放松'}, 'plantar-fascia-lacrosse-ball':{primary:'足底',secondary:[],trainingType:'放松'}, 'neck-tiger-tail':{primary:'颈部',secondary:['斜方肌'],trainingType:'放松'},
     'bench-t-spine-mobilization':{primary:'胸椎',secondary:['背部','肩部'],trainingType:'活动度'}, 'quadruped-extension-rotation':{primary:'胸椎',secondary:['上背部'],trainingType:'活动度'}, 'foam-rolling-thoracic-spine':{primary:'胸椎',secondary:['上背部'],trainingType:'放松'},
     'cradle-walk':{primary:'髋部',secondary:['臀部'],trainingType:'活动度'}, 'cradle-walk-to-forward-lunge':{primary:'髋部/腿部',secondary:['臀部','大腿前侧'],trainingType:'活动度'}, 'foam-rolling-hip-flexor':{primary:'髋屈肌',secondary:['大腿前侧'],trainingType:'放松'}, 'hip-flexor-lacrosse-ball':{primary:'髋屈肌',secondary:[],trainingType:'放松'}
   };
+  const supplementalEducation = x => ({
+    version: 1,
+    contentLevel: 'source-mapped',
+    preparation: {
+      equipmentAdjustments: `先核对${gear(x.equipment)}、锁扣和活动空间，按现场器械铭牌调整。`,
+      bodyPosition: '先从能保持身体稳定、无痛的起始位开始。',
+      gripOrStance: '按来源动作提示摆位，不为了追求幅度而牺牲稳定。',
+      startCheck: '先用低难度或小幅度试做，确认动作路径可控。'
+    },
+    cues: (x.cues || []).slice(0, 3).map(text => ({text, type: 'source'})),
+    romControl: {
+      range: '本条仅整理来源记录，未完成逐帧人工核验；以无痛、可控范围为准。',
+      tempo: '保持可控速度，避免借力和反弹。',
+      pause: '需要停顿时，以能保持姿势和呼吸为准。',
+      stopRule: '出现疼痛、失去控制或器械设置不确定时停止并核对现场说明。'
+    },
+    faultFix: [{fault: '动作路径或器械设置与名称不一致', fix: '停止使用该素材，核对器械铭牌、源记录和动作详情反馈。', severity: 'caution'}],
+    individualFit: [{when: '身高、肢体比例或活动度不同', adjustment: '优先调整站距、握距、座椅和动作幅度，保持无痛可控。', reason: '来源映射不等于对所有人都适用的唯一姿势。'}],
+    safety: {
+      stop: '疼痛、头晕、胸闷、失去控制或无法确认器械设置时停止。',
+      setupCheck: '不同机型的调节刻度和安全挡不能直接套用。'
+    },
+    evidence: [{
+      sourceId: 'WORKOUT_FREE_VIDEOS',
+      title: 'Workout Free Videos',
+      url: 'https://github.com/namnq/workout-free-videos',
+      kind: 'open-source-record',
+      claimScope: '动作名称、器械字段、原始口令和同名媒体的来源映射',
+      checkedAt: CONTENT_AUDIT_DATE
+    }],
+    checkedAt: CONTENT_AUDIT_DATE
+  });
   window.EXTRA_MOVES = (window.EXTRA_EXERCISES || []).map(x => {
     const correction = exerciseCorrections[x.slug] || {};
     return {
@@ -129,6 +161,7 @@
     steps: (x.cues || []),
     techniqueCues: (x.cues || []),
     mistake: '如果出现疼痛、失去控制或需要借力完成，请停止并降低难度；如不确定器械调节，先请场馆人员示范。',
+    education: supplementalEducation(x),
     alts: [],
     source: 'Workout Free Videos · CC0-1.0',
     url: 'https://github.com/namnq/workout-free-videos',
@@ -153,6 +186,14 @@
       m.mainlandVideo = {...mainlandVideo[m.id], checkedAt:'2026-12-21', sourceKind:'bilibili-external'};
       m.videoStatus = 'mainland-external';
     }
+    const education = window.MOVE_CONTENT?.[m.id] || null;
+    m.education = education ? {
+      ...education,
+      evidence: [
+        ...(m.source && m.url ? [{sourceId:`MOVE_SOURCE_${m.id.toUpperCase()}`,title:m.source,url:m.url,kind:'movement-reference',claimScope:'动作卡已有外部参考；页面教学文字为应用自写摘要',checkedAt:CONTENT_AUDIT_DATE}] : []),
+        ...(education.evidence || [])
+      ]
+    } : null;
     const curatedMeta = curatedMuscleMeta[m.id] || {};
     m.primaryMuscleLabel = curatedMeta.primary || m.muscle;
     m.secondaryMuscles = curatedMeta.secondary || [];
