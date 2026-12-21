@@ -156,7 +156,7 @@
 | ex-seated-dumbbell-calf-raise | 坐姿哑铃提踵 | 哑铃、平凳 | 比目鱼肌；协同：腓肠肌；类型：力量 | source slug: seated-dumbbell-calf-raise | 内置动作 | 来源已映射 · 待人工复核 |
 | ex-donkey-calf-raise | 驴式提踵 | 平凳 | 腓肠肌；协同：比目鱼肌；类型：力量 | source slug: donkey-calf-raise | 内置动作 | 来源已映射 · 待人工复核 |
 | ex-45-degree-toe-raise | 45度勾脚尖提胫 | 器械 | 胫骨前肌；协同：小腿；类型：孤立动作 | source slug: 45-degree-toe-raise | 内置动作 | 来源已映射 · 待人工复核 |
-| ex-knee-break-ankle-mobilization | 垫片屈膝踝关节灵活性训练 | 杠铃片 | 踝部；协同：小腿；类型：活动度 | source slug: knee-break-ankle-mobilization | 内置动作 | 来源已映射 · 待人工复核 |
+| ex-knee-break-ankle-mobilization | 垫片屈膝踝关节灵活性训练 | 杠铃片 | 踝部；协同：小腿；类型：活动度 | 真人封面待补：来源 knee-break-ankle-mobilization 已停用 | 来源错配 · 已停用 | 来源错配 · 素材已停用 |
 | ex-foam-rolling-anterior-calf | 胫骨前肌泡沫轴放松 | 泡沫轴 | 小腿前侧；类型：放松 | source slug: foam-rolling-anterior-calf | 内置动作 | 来源已映射 · 待人工复核 |
 | ex-cradle-walk | 抱腿开髋走 | 自重 | 髋部；协同：臀部；类型：活动度 | source slug: cradle-walk | 内置动作 | 来源已映射 · 待人工复核 |
 | ex-fire-hydrant-circles | 四足跪撑绕膝 | 自重 | 臀中肌；协同：髋部；类型：活动度 | source slug: fire-hydrant-circles | 内置动作 | 来源已映射 · 待人工复核 |
@@ -166,7 +166,7 @@
 | ex-hip-flexor-lacrosse-ball | 屈髋肌筋膜球放松 | 按摩球 | 髋屈肌；类型：放松 | 真人封面待补：来源 hip-flexor-lacrosse-ball 已停用 | 来源错配 · 已停用 | 来源错配 · 素材已停用 |
 | ex-it-band-foam-rolling | 髂胫束泡沫轴放松 | 泡沫轴 | 大腿外侧；协同：臀中肌；类型：活动度 | source slug: it-band-foam-rolling | 内置动作 | 来源已映射 · 待人工复核 |
 | ex-neck-tiger-tail | 颈部滚棒放松 | 泡沫轴 | 颈部；协同：斜方肌；类型：放松 | source slug: neck-tiger-tail | 内置动作 | 来源已映射 · 待人工复核 |
-| ex-palmar-fascia-lacrosse-ball | 手掌筋膜球放松 | 按摩球 | 手掌；协同：前臂；类型：放松 | 真人封面待补：来源 palmar-fascia-lacrosse-ball 已停用 | 来源错配 · 已停用 | 来源错配 · 素材已停用 |
+| ex-palmar-fascia-lacrosse-ball | 手掌筋膜球放松 | 按摩球 | 手掌；协同：前臂；类型：放松 | source slug: palmar-fascia-lacrosse-ball | 内置动作 | 来源已映射 · 待人工复核 |
 | ex-plantar-fascia-lacrosse-ball | 足底筋膜球放松 | 按摩球 | 足底；类型：放松 | 真人封面待补：来源 plantar-fascia-lacrosse-ball 已停用 | 来源错配 · 已停用 | 来源错配 · 素材已停用 |
 | ex-bench-t-spine-mobilization | 靠凳胸椎伸展松动 | 平凳 | 胸椎；协同：背部、肩部；类型：活动度 | source slug: bench-t-spine-mobilization | 内置动作 | 来源已映射 · 待人工复核 |
 | ex-quadruped-extension-rotation | 四足跪撑胸椎旋转 | 自重 | 胸椎；协同：上背部；类型：活动度 | source slug: quadruped-extension-rotation | 内置动作 | 来源已映射 · 待人工复核 |

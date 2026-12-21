@@ -159,7 +159,7 @@
 | 坐姿哑铃提踵 | 同名真人首帧：`seated-dumbbell-calf-raise` | 比目鱼肌 | 腓肠肌 | source slug 已核对 |
 | 驴式提踵 | 同名真人首帧：`donkey-calf-raise` | 腓肠肌 | 比目鱼肌 | source slug 已核对 |
 | 45度勾脚尖提胫 | 同名真人首帧：`45-degree-toe-raise` | 胫骨前肌 | 小腿 | source slug 已核对 |
-| 垫片屈膝踝关节灵活性训练 | 同名真人首帧：`knee-break-ankle-mobilization` | 踝部 | 小腿 | source slug 已核对 |
+| 垫片屈膝踝关节灵活性训练 | 真人封面待补：来源 `knee-break-ankle-mobilization` 已停用 | 踝部 | 小腿 | 来源错配，待补素材 |
 | 胫骨前肌泡沫轴放松 | 同名真人首帧：`foam-rolling-anterior-calf` | 小腿前侧 | — | source slug 已核对 |
 | 抱腿开髋走 | 同名真人首帧：`cradle-walk` | 髋部 | 臀部 | source slug 已核对 |
 | 四足跪撑绕膝 | 同名真人首帧：`fire-hydrant-circles` | 臀中肌 | 髋部 | source slug 已核对 |
@@ -169,7 +169,7 @@
 | 屈髋肌筋膜球放松 | 真人封面待补：来源 `hip-flexor-lacrosse-ball` 已停用 | 髋屈肌 | — | 来源错配，待补素材 |
 | 髂胫束泡沫轴放松 | 同名真人首帧：`it-band-foam-rolling` | 大腿外侧 | 臀中肌 | source slug 已核对 |
 | 颈部滚棒放松 | 同名真人首帧：`neck-tiger-tail` | 颈部 | 斜方肌 | source slug 已核对 |
-| 手掌筋膜球放松 | 真人封面待补：来源 `palmar-fascia-lacrosse-ball` 已停用 | 手掌 | 前臂 | 来源错配，待补素材 |
+| 手掌筋膜球放松 | 同名真人首帧：`palmar-fascia-lacrosse-ball` | 手掌 | 前臂 | source slug 已核对 |
 | 足底筋膜球放松 | 真人封面待补：来源 `plantar-fascia-lacrosse-ball` 已停用 | 足底 | — | 来源错配，待补素材 |
 | 靠凳胸椎伸展松动 | 同名真人首帧：`bench-t-spine-mobilization` | 胸椎 | 背部、肩部 | source slug 已核对 |
 | 四足跪撑胸椎旋转 | 同名真人首帧：`quadruped-extension-rotation` | 胸椎 | 上背部 | source slug 已核对 |
