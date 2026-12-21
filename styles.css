@@ -63,17 +63,130 @@ input,select{border:1px solid #d6e1d9;min-height:44px;width:100%;border-radius:1
 .inputsPlan{grid-template-columns:repeat(5,minmax(0,1fr))}.inputsPlan select{margin-top:5px;color:var(--ink)}.templateCheck{margin:12px 0;padding:11px 13px;border-radius:12px;background:#eef8f0;color:#286047;font-size:.86rem;line-height:1.5}.templateCheck.hasWarnings{background:#fff8e8;color:#765620}.templateCheck b{display:block;margin-bottom:3px}.templateCheck span{display:block}.templateCheck ul{margin:5px 0 0;padding-left:19px}.templateCheck li+li{margin-top:3px}
 @media(max-width:800px){.inputsPlan{grid-template-columns:repeat(3,minmax(0,1fr))}.inputsPlan label:nth-child(4),.inputsPlan label:nth-child(5){grid-column:span 3}}
 
+/* Prioritize readable actions and keep secondary notes compact. */
+h1{font-size:clamp(1.9rem,4.2vw,2.35rem)}
+h2{font-size:1.4rem}
+h3{font-size:1.14rem}
+.primary,.secondary,.ghost{min-height:50px;font-size:1.05rem}
+.linkbtn{min-height:46px;padding:0 10px;font-size:.98rem}
+.muted{font-size:.9rem}
+.caption,.by,.source,.tracktitle{font-size:.78rem}
+.guide{font-size:.82rem}
+.exercise h3,.cardbody h3,.textcard h3,.feature h3{font-size:1.16rem}
+.rx{font-size:1rem;font-weight:620}
+.trainingWrap .actionControl,.trainingWrap .timerControl,.trainingWrap .timerStopControl{min-height:50px;padding:0 15px;border-radius:13px;font-size:1rem;font-weight:650}
+.trainingWrap .timerControls{gap:12px;margin-top:8px}
+.trainingWrap .minor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%}
+.trainingWrap .minor .actionControl{width:100%;background:#f0f6f1;border:1px solid #dce9df}
+.trainingWrap .footTrain{min-height:50px;gap:10px}
+.trainingWrap .footTrain .actionControl{padding:0 13px;background:#f5f8f5;border-radius:12px}
+.trainingWrap .singleTimer .timerStopControl{background:#f0f6f1;color:var(--green)}
+.session .rpeRow label,.cardioIntensity label{font-size:.98rem}
+.pg-layout .pg-head h2{font-size:1.4rem}
+.pg-caption,.pg-note,.pg-grow span,.pg-time span,.pg-entry p,.pg-set>span{font-size:.78rem}
+.pg-metric>span{font-size:.75rem}
+.pg-metric strong{font-size:24px}
+.pg-best b{font-size:15px}
+.pg-best span small,.pg-reading small,.pg-reading>span{font-size:.78rem}
+
+@media(max-width:560px){
+  h1{font-size:1.86rem}
+  h2{font-size:1.28rem}
+  h3{font-size:1.08rem}
+  .primary,.secondary,.ghost{min-height:49px;font-size:1.02rem}
+  .linkbtn{min-height:46px;font-size:.95rem}
+  .muted{font-size:.86rem}
+  .caption,.by,.source,.tracktitle{font-size:.75rem}
+  .guide{font-size:.78rem}
+  .exercise h3,.cardbody h3,.textcard h3,.feature h3{font-size:1.08rem}
+  .rx{font-size:.93rem}
+  .trainingWrap .actionControl,.trainingWrap .timerControl,.trainingWrap .timerStopControl{min-height:50px;padding:0 12px;font-size:.96rem}
+  .trainingWrap .timerControls{gap:9px}
+  .trainingWrap .singleTimer{gap:10px}
+  .trainingWrap .minor{gap:8px}
+  .trainingWrap .footTrain .actionControl{padding:0 10px}
+  .pg-layout .pg-head h2{font-size:1.28rem}
+}
+
 .moveLabels{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0 9px;min-height:0}.moveLabel{display:inline-flex;align-items:center;width:max-content;max-width:100%;padding:3px 8px;border-radius:999px;font-size:.72rem;font-weight:650;line-height:1.35;white-space:nowrap}.moveLabel.popular{background:#fff0d3;color:#805b1d}.moveLabel.foundational{background:#e2f3e8;color:#176044}.moveLabel.beginner-gym{background:#e4efff;color:#28547b}.labelGuide{display:flex;align-items:center;flex-wrap:wrap;gap:7px 9px;margin:-5px 0 16px;padding:10px 12px;border:1px solid var(--line);border-radius:13px;background:#fbfdfb}.labelGuide .caption{flex:1 1 100%;margin:0}.detailLabels{margin-top:8px}.detailLabels .moveLabel{font-size:.76rem}
 @media(max-width:560px){.moveLabel{font-size:.68rem;padding:3px 6px}.labelGuide{gap:6px;margin-top:-3px}.labelGuide .caption{font-size:.76rem}}
 .homeLabels{margin:4px 0 0;gap:4px}.homeLabels .moveLabel{font-size:.68rem;padding:2px 6px}
 @media(max-width:560px){.homeLabels .moveLabel{font-size:.62rem;padding:2px 5px}}
 
-.plannerForm{display:grid;gap:12px}.plannerForm label{display:grid;gap:6px;font-weight:600}.plannerForm select{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:#fff;color:var(--ink);font:inherit}.plannerSession{border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin:0 0 10px;background:#fbfdfb}.plannerSession p{margin:6px 0 2px;font-size:.88rem}.plannerSession small{color:var(--muted);line-height:1.5}.plannerWarnings{border:1px solid #f0d5a2;background:#fff8e9;border-radius:12px;padding:11px 13px;margin:0 0 12px}.plannerWarnings ul{margin:6px 0 0;padding-left:20px}.plannerRules{font-size:.8rem;color:var(--muted);line-height:1.5}.weekPlan{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}.weekPlanRows{display:grid;gap:5px;color:var(--muted);font-size:.82rem;line-height:1.4}.weekPlanRows .todayPlan{font-weight:680;color:var(--green)}.safetyStatus{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0}.checkline{display:flex;align-items:flex-start;gap:9px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fbfdfb;line-height:1.5}.checkline input{margin-top:3px;accent-color:var(--green);flex:0 0 auto}
+.plannerForm{display:grid;gap:12px}.plannerForm label{display:grid;gap:6px;font-weight:600}.plannerForm select{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:#fff;color:var(--ink);font:inherit}.plannerSession{border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin:0 0 10px;background:#fbfdfb}.plannerSession p{margin:6px 0 2px;font-size:.88rem}.plannerSession small{color:var(--muted);line-height:1.5}.plannerWarnings{border:1px solid #f0d5a2;background:#fff8e9;border-radius:12px;padding:11px 13px;margin:0 0 12px}.plannerWarnings ul{margin:6px 0 0;padding-left:20px}.plannerRules{font-size:.8rem;color:var(--muted);line-height:1.5}.weekPlan{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}.weekPlanRows{display:grid;gap:5px;color:var(--muted);font-size:.82rem;line-height:1.4}.weekPlanRows .todayPlan{font-weight:680;color:var(--green)}.safetyStatus{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0}.checkline{display:flex;align-items:flex-start;gap:9px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fbfdfb;line-height:1.5}.checkline input[type=checkbox]{width:1.15rem;min-width:1.15rem;height:1.15rem;min-height:1.15rem;margin:3px 0 0;padding:0;accent-color:var(--green);flex:0 0 auto}
 
 .contentAudit{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 15px;padding:9px 11px;border:1px solid var(--line);border-radius:12px;background:#fbfdfb;color:var(--muted);font-size:.82rem;line-height:1.45}.auditBadge{display:inline-flex;align-items:center;padding:3px 8px;border-radius:999px;font-weight:650}.auditBadge.verified{background:#e0f5e6;color:#176044}.auditBadge.pending{background:#fff2cf;color:#795c20}.contentAuditActions{margin:14px 0 4px}.contentAuditActions .full{min-height:42px}.feedbackPreview,.feedbackSaved{display:grid;gap:4px;margin:12px 0;padding:11px 13px;border-radius:12px;background:#f2f7f3;color:#31594b}.feedbackPreview span,.feedbackSaved span{font-size:.82rem;color:var(--muted)}.feedbackSaved{background:#fff8e8;color:#765620}
 .educationPanel{margin:16px 0 20px;padding:15px 16px;border:1px solid #dbe8de;border-radius:16px;background:#fbfdfb}.educationHeader{display:flex;align-items:center;justify-content:space-between;gap:10px}.educationHeader h3{margin:0}.educationLevel{padding:3px 8px;border-radius:999px;background:#e7f2ea;color:#286047;font-size:.72rem;white-space:nowrap}.educationLevel.draft{background:#fff2cf;color:#795c20}.educationScopeNote{margin:8px 0 2px;color:var(--muted);font-size:.8rem;line-height:1.45}.contentProgress{font-size:.82rem;font-weight:650;color:#31594b}.educationBlock{margin-top:14px}.educationBlock>b{display:block;margin-bottom:5px;color:#284f40;font-size:.9rem}.educationBlock ul,.educationBlock ol{margin:5px 0 0;padding-left:21px}.educationBlock li{margin:5px 0;color:#425d51;line-height:1.55;font-size:.88rem}.educationBlock li::marker{color:var(--green);font-weight:650}.cueList li{font-weight:620;color:#1d5944}.faultList,.fitList{display:grid;gap:8px}.faultItem,.fitItem{display:grid;gap:3px;padding:9px 10px;border-radius:11px;background:#f1f6f2}.faultItem strong,.fitItem strong{font-size:.86rem;color:#31594b}.faultItem span,.fitItem span{font-size:.85rem;line-height:1.5;color:#425d51}.faultItem.stopFault{background:#fff3ef;border:1px solid #f1d2c8}.fitItem small{font-size:.76rem;line-height:1.45;color:var(--muted)}.safetyBlock{padding:10px 11px;border-radius:12px;background:#fff8e9}.educationSources{display:grid;gap:6px;margin-top:15px;padding-top:11px;border-top:1px solid var(--line);font-size:.78rem;color:var(--muted);line-height:1.5}.educationSourceItem{display:grid;gap:2px;padding:5px 0}.educationSources a{color:#276b55;text-decoration:none;font-weight:650}.educationSources small{font-size:.72rem;color:var(--muted);line-height:1.45}
+.educationReferences{margin-top:12px;padding:10px 11px;border-radius:12px;background:#f1f6f2}.educationReferences summary{cursor:pointer;color:#31594b;font-size:.83rem;font-weight:650}.educationReferenceList{display:grid;gap:8px;margin-top:9px}.educationReferenceItem{display:grid;gap:3px;padding:8px 9px;background:#fff;border-radius:9px}.educationReferenceItem strong{font-size:.79rem;color:#31594b;line-height:1.4}.educationReferenceItem span,.educationReferenceItem small,.educationReferences>small{font-size:.72rem;color:var(--muted);line-height:1.5}.educationReferenceItem .referencePath{overflow-wrap:anywhere;color:#547162}.educationReferences>small{display:block;margin-top:8px}
 .sessionCues{display:flex;flex-wrap:wrap;gap:6px;margin:-1px 0 13px}.sessionCues span{padding:5px 9px;border-radius:999px;background:#edf5ee;color:#236047;font-size:.76rem;font-weight:650;line-height:1.3}
 .educationMuscles{margin-top:13px;border-top:1px solid var(--line);padding-top:10px}.educationMuscles summary{color:#31594b;font-size:.87rem;font-weight:650;cursor:pointer}.educationMuscles .educationBlock{margin-top:5px}.educationMuscles small{display:block;margin:7px 0 0;color:var(--muted);font-size:.72rem;line-height:1.5}
 
 .posePlaceholder{display:grid;place-items:center;align-content:center;gap:5px;width:100%;height:100%;min-height:110px;padding:12px;border-radius:12px;background:linear-gradient(135deg,#eef5f0,#e5efea);color:#31594b;text-align:center}.posePlaceholder b{font-size:.86rem}.posePlaceholder small{font-size:.72rem;color:#6a8176}.muscleSummary{display:grid;gap:3px;margin:8px 0 4px;color:#31594b;font-size:.86rem;line-height:1.5}.muscleSummary b{font-weight:650}.muscleSummary span{color:var(--muted)}
 @media(max-width:560px){.muscleSummary{font-size:.8rem}.posePlaceholder{min-height:96px;padding:8px}.posePlaceholder b{font-size:.76rem}.posePlaceholder small{font-size:.66rem}}
+
+/* Typography hierarchy: make decisions and actions prominent; keep provenance and notes quiet. */
+h1{font-size:clamp(2.08rem,4.5vw,2.5rem);line-height:1.22}
+h2{font-size:1.55rem;line-height:1.3}
+h3{font-size:1.22rem;line-height:1.36}
+.brand b{font-size:1.5rem}
+nav button{font-size:1rem}
+.eyebrow{font-size:.74rem;line-height:1.35;letter-spacing:.01em}
+.date{font-size:.8rem}
+.muted{font-size:.78rem;line-height:1.5}
+.caption,.by,.source,.tracktitle{font-size:.66rem;line-height:1.45}
+.guide{font-size:.74rem;line-height:1.5}
+.primary,.secondary,.ghost{font-size:1.08rem}
+.linkbtn{font-size:1rem}
+.exercise h3,.cardbody h3,.textcard h3,.feature h3{font-size:1.2rem;line-height:1.35}
+.rx{font-size:1.05rem;font-weight:650}
+.metric{font-size:1.95rem}
+.stats .muted{font-size:.72rem}
+.hero h2{font-size:clamp(2.35rem,4.4vw,3rem)}
+.hero .facts{font-size:1rem}
+.trainingTitle b{font-size:1.2rem}
+.session h2{font-size:1.62rem}
+.counter b{font-size:1.02rem}
+.singleTimer strong{font-size:1.85rem}
+.videoBadge,.moveLabel{font-size:.68rem}
+.contentAudit{font-size:.72rem}
+.educationScopeNote,.educationSources{font-size:.7rem}
+.educationSources small,.educationReferenceItem span,.educationReferenceItem small,.educationReferences>small{font-size:.64rem}
+.posePlaceholder b{font-size:.8rem}.posePlaceholder small{font-size:.64rem}
+
+@media(max-width:560px){
+  h1{font-size:2rem;line-height:1.22}
+  h2{font-size:1.4rem}
+  h3{font-size:1.16rem}
+  .brand b{font-size:1.36rem}
+  .eyebrow{font-size:.68rem}
+  .date{font-size:.74rem}
+  .muted{font-size:.74rem}
+  .caption,.by,.source,.tracktitle{font-size:.62rem}
+  .guide{font-size:.7rem}
+  .primary,.secondary,.ghost{font-size:1.04rem}
+  .linkbtn{font-size:.94rem}
+  .exercise h3,.cardbody h3,.textcard h3,.feature h3{font-size:1.14rem}
+  .rx{font-size:.96rem}
+  .metric{font-size:1.62rem}
+  .stats .muted{font-size:.68rem}
+  .hero h2{font-size:2.12rem}
+  .hero .facts{font-size:.92rem}
+  .trainingTitle b{font-size:1.1rem}
+  .session h2{font-size:1.44rem}
+  .counter b{font-size:.96rem}
+  .singleTimer strong{font-size:1.72rem}
+  .videoBadge,.moveLabel{font-size:.62rem}
+  .contentAudit{font-size:.68rem}
+  .educationScopeNote,.educationSources{font-size:.66rem}
+  .educationSources small,.educationReferenceItem span,.educationReferenceItem small,.educationReferences>small{font-size:.6rem}
+  .posePlaceholder b{font-size:.74rem}.posePlaceholder small{font-size:.6rem}
+}
+
+@media(max-width:375px){
+  h1{font-size:1.82rem}
+  h2{font-size:1.3rem}
+  h3{font-size:1.1rem}
+  .exercise h3,.cardbody h3,.textcard h3,.feature h3{font-size:1.08rem}
+  .hero h2{font-size:1.92rem}
+  .metric{font-size:1.5rem}
+}

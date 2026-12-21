@@ -20,7 +20,33 @@ const progE1RM=l=>{
   if(formula==='weight * (1 + reps / 30)')return l.kg*(1+l.count/30);
   return l.kg*(1+l.count/30);
 };
-window.LiftdayProgressLogic={e1rm:progE1RM,cardioEquivalent:(moderate,vigorous)=>Math.max(0,Number(moderate)||0)+Math.max(0,Number(vigorous)||0)*2};
+const rmValue=(id,min,max)=>{
+  const value=Number(document.querySelector('#'+id)?.value);
+  return Number.isFinite(value)&&value>=min&&value<=max?value:null;
+};
+const rmRound=value=>Math.round(value*10)/10;
+const rmWeightForReps=(oneRm,reps)=>oneRm/(1+reps/30);
+const rmRepsForWeight=(oneRm,weight)=>30*(oneRm/weight-1);
+function updateRmCalculator(){
+  const output=document.querySelector('#rm-calculator-output');if(!output)return;
+  const weight=rmValue('rm-weight',0.5,1000),reps=rmValue('rm-reps',1,30),oneRm=rmValue('rm-one-rm',0.5,1000),targetReps=rmValue('rm-target-reps',1,30);
+  const estimate=weight&&reps?progE1RM({kg:weight,count:reps}):null;
+  const sourceOneRm=oneRm||estimate;
+  const targetWeight=sourceOneRm&&targetReps?rmWeightForReps(sourceOneRm,targetReps):null;
+  const inverseReps=sourceOneRm&&weight?rmRepsForWeight(sourceOneRm,weight):null;
+  const display=value=>Number.isFinite(value)?rmRound(value).toLocaleString('zh-CN',{maximumFractionDigits:1}):'—';
+  const tableReps=[1,3,5,8,10,12];
+  const table=sourceOneRm?`<div class="rmTable"><div class="rmTableRow rmTableHead"><b>次数</b><b>估算重量</b><b>约占 1RM</b></div>${tableReps.map(n=>`<div class="rmTableRow"><span>${n} 次</span><strong>${display(rmWeightForReps(sourceOneRm,n))} kg</strong><small>${Math.round(100/(1+n/30))}%</small></div>`).join('')}</div>`:'<p class="rmEmpty">填写当前重量+次数，或直接填写 1RM 后，这里会显示换算表。</p>';
+  output.innerHTML=`<div class="rmResultGrid"><div><span>估算 1RM</span><strong>${display(estimate)}${estimate?' kg':''}</strong><small>当前重量 ×（1 + 次数 ÷ 30）</small></div><div><span>目标训练重量</span><strong>${display(targetWeight)}${targetWeight?' kg':''}</strong><small>${targetReps?`按 ${targetReps} 次换算`:'填写目标次数'}</small></div><div><span>按当前重量估算次数</span><strong>${inverseReps&&inverseReps>0&&inverseReps<=30?display(inverseReps):'—'}${inverseReps&&inverseReps>0&&inverseReps<=30?' 次':''}</strong><small>需要同时有重量和 1RM</small></div></div><h3 class="rmSubhead">按 1RM 换算常见次数</h3>${table}`;
+}
+function rmCalculatorModal(){
+  const latest=db.history.flatMap(session=>(session.logs||[]).slice().reverse().map(log=>({session,log}))).find(({session,log})=>!log.skip&&progStrengthLog(session,log)&&progLoadedSet(log));
+  const latestWeight=latest?.log?.kg??'',latestReps=latest?.log?.count??'',latestOneRm=latest?rmRound(progE1RM(latest.log)):'';
+  const rule=window.evidenceRule?.('RT_E1RM_EPLEY');
+  modal('1RM ↔ 次数换算器',`<p class="muted">用一次带重量和次数的训练记录估算 1RM，再按目标次数换算训练重量。结果用于同一动作、相近器械和相近动作标准下的趋势比较，不建议为了测算而直接尝试极限重量。</p><div class="rmForm"><div class="rmFormGroup"><h3>从训练记录估算 1RM</h3><label>当前训练重量（kg）<input id="rm-weight" type="number" min="0.5" max="1000" step="0.5" inputmode="decimal" value="${latestWeight}" placeholder="例如 60"></label><label>完成次数（1–30）<input id="rm-reps" type="number" min="1" max="30" step="1" inputmode="numeric" value="${latestReps}" placeholder="例如 8"></label></div><div class="rmFormGroup"><h3>按 1RM 换算训练重量</h3><label>已知 1RM（kg）<input id="rm-one-rm" type="number" min="0.5" max="1000" step="0.5" inputmode="decimal" value="${latestOneRm}" placeholder="例如 76"></label><label>目标次数（1–30）<input id="rm-target-reps" type="number" min="1" max="30" step="1" inputmode="numeric" value="10" placeholder="例如 10"></label></div></div><div id="rm-calculator-output"></div><p class="pg-caption">Epley 估算规则${rule?.reviewDueAt?' · 复核日期 '+rule.reviewDueAt:''}。这不是实测 1RM，也不是医学处方；次数越高、动作越复杂或越接近力竭时，误差可能越大。</p>${btn('close','关闭','secondary full')}`,true);
+  updateRmCalculator();
+}
+window.LiftdayProgressLogic={e1rm:progE1RM,cardioEquivalent:(moderate,vigorous)=>Math.max(0,Number(moderate)||0)+Math.max(0,Number(vigorous)||0)*2,weightForReps:rmWeightForReps,repsForWeight:rmRepsForWeight};
 function progWeekStart(ts){
   const d=new Date(ts);d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d;
 }
@@ -266,7 +292,7 @@ function nutritionDelete(id){
   state.logs.splice(index,1);const ok=save();historyView();if(ok!==false)toast('已删除饮食记录');
 }
 function historyView(){
-  app.innerHTML=heading('训练进度',`${btn('prog:nutritionAdd',ic('plus',18)+'记饮食','linkbtn')}${btn('prog:measure',ic('scale',18)+'记身体数据','linkbtn')}`)+`<div class="pg-layout">
+  app.innerHTML=heading('训练进度',`<span class="progressActions">${btn('prog:nutritionAdd',ic('plus',18)+'记饮食','linkbtn')}${btn('prog:measure',ic('scale',18)+'记身体数据','linkbtn')}</span>`)+`<section class="panel rmLauncher"><div><span class="eyebrow">训练工具</span><h2>1RM / 次数换算器</h2><p>用训练重量和完成次数估算 1RM，再换算目标次数的建议重量。</p></div>${btn('prog:rmCalculator',ic('ruler',19)+'打开计算器','primary')}</section><div class="pg-layout">
   <div class="pg-main">${progOverview()}${progList()}${progExercise()}</div><div class="pg-side">${weekCard()}${progMuscles()}${progActivity()}${progBody()}${nutritionCard()}</div></div>`;
 }
 function review(index,justFinished=false){
@@ -322,6 +348,7 @@ function progressAction(a,b,c){
   const i=c==null||!/^\d+$/.test(c)?-1:Number(c);
   switch(b){
     case 'history':review(i);break;
+    case 'rmCalculator':rmCalculatorModal();break;
     case 'more':progressLimit+=10;historyView();break;
     case 'pick':progPick();break;
     case 'select':if(move(c)){progressMoveID=c;shut();historyView()}break;

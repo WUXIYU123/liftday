@@ -95,9 +95,153 @@ button.pg-line {display:flex;align-items:center;justify-content:space-between;te
  .pg-exercise-metrics{gap:7px}
 }
 
+.progressActions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.progressActions .secondary{min-height:46px;padding:0 14px;font-size:.95rem}
+.rmLauncher{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:20px;padding:18px 22px!important;background:linear-gradient(135deg,#edf8ef,#f8fbf8);border-color:#cfe4d4}
+.rmLauncher h2{margin:3px 0 4px;color:#13533d}
+.rmLauncher p{margin:0;color:#576d64;font-size:.84rem;line-height:1.5}
+.rmLauncher .primary{flex:0 0 auto;min-height:50px;padding:0 18px}
+.rmForm{display:grid;gap:14px}
+.rmFormGroup{display:grid;gap:9px;padding:14px;border:1px solid #e0ebe3;border-radius:14px;background:#fbfdfb}
+.rmFormGroup h3{margin:0 0 2px;color:#13533d;font-size:1.08rem}
+.rmFormGroup label{display:grid;gap:6px;color:#576d64;font-size:.9rem}
+.rmFormGroup input{min-height:48px;font-size:1.05rem}
+#rm-calculator-output{margin-top:15px}
+.rmResultGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rmResultGrid>div{display:grid;gap:4px;min-width:0;padding:11px 10px;border:1px solid #dfeae2;border-radius:12px;background:#f1f8f2}
+.rmResultGrid span{color:#576d64;font-size:.75rem}
+.rmResultGrid strong{color:#13533d;font-size:1.25rem;line-height:1.2;overflow-wrap:anywhere}
+.rmResultGrid small{color:#6a8176;font-size:.7rem;line-height:1.4}
+.rmSubhead{margin:17px 0 8px;color:#13533d;font-size:1rem}
+.rmTable{border:1px solid #dfeae2;border-radius:12px;overflow:hidden;background:#fbfdfb}
+.rmTableRow{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;gap:8px;padding:9px 11px;border-top:1px solid #e4ede7;font-size:.88rem}
+.rmTableRow:first-child{border-top:0}
+.rmTableRow strong{color:#13533d}
+.rmTableRow small{text-align:right;color:#576d64}
+.rmTableHead{color:#576d64;background:#f1f6f2;font-size:.76rem}
+.rmTableHead b:last-child{text-align:right}
+.rmEmpty{margin:10px 0;padding:12px;border-radius:11px;background:#f5f8f5;color:#576d64;font-size:.82rem;line-height:1.5}
+.pg-caption,.pg-note,.pg-grow span,.pg-time span,.pg-entry p,.pg-set>span{font-size:.78rem}
+
+@media(max-width:560px){
+ .progressActions{width:100%;justify-content:flex-start;margin-top:8px}
+ .progressActions .secondary,.progressActions .linkbtn{flex:1;min-width:0;padding:0 9px;font-size:.86rem}
+ .rmLauncher{display:grid;gap:12px;margin-bottom:14px;padding:16px!important}
+ .rmLauncher .primary{width:100%}
+ .rmResultGrid{grid-template-columns:1fr}
+ .rmFormGroup{padding:12px}
+ .rmFormGroup h3{font-size:1rem}
+ .rmFormGroup label{font-size:.86rem}
+}
+
 
 .evidenceRuleList{display:grid;gap:9px}.evidenceRuleCard{border:1px solid #e1ebe4;border-radius:12px;background:#fbfdfb;padding:0 11px}.evidenceRuleCard summary{display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;padding:12px 0;color:#164d3a}.evidenceRuleBody{padding:0 0 11px;color:#4e675d;font-size:.86rem;line-height:1.55}.evidenceRuleBody p{margin:7px 0}.evidenceRuleBody ul{margin:4px 0;padding-left:20px}.evidenceStatus{flex-shrink:0;border-radius:999px;padding:3px 7px;font-size:.72rem;font-weight:650}.evidenceStatus.ready{background:#e1f4e7;color:#176044}.evidenceStatus.guarded{background:#fff3d7;color:#795c20}.evidenceStatus.candidate,.evidenceStatus.needs_review{background:#fff0e8;color:#914927}.evidenceStatus.heuristic{background:#e9eef8;color:#365a86}.plannerRules{margin:10px 0;padding:9px 11px;border-radius:10px;background:#f4f7f4;color:#4e675d;font-size:.82rem}.plannerWarnings{margin:10px 0;padding:10px 12px;border-radius:11px;background:#fff8e8;color:#765620;font-size:.86rem}.plannerWarnings ul{margin:5px 0 0;padding-left:20px}
 
 .progressHint{display:grid;gap:5px;margin:12px 0;padding:11px 12px;border-radius:12px;background:#eef8f0;color:#286047;line-height:1.5}.progressHint>b{font-size:.86rem}.progressHint>span{font-size:.84rem}.progressHint>small{font-size:.72rem;color:#5d786c}.progressHint .secondary{margin-top:4px}.suggestionLabel{font-size:.78rem;color:#5d786c}
 
 .cardioGoalMetrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:7px 0 12px}.cardioGoalMetrics>div{padding:10px 8px;border:1px solid #e3ece6;border-radius:11px;background:#f8fbf8;text-align:center}.cardioGoalMetrics b{display:block;color:#13533d;font-size:19px}.cardioGoalMetrics span{display:block;color:#576d64;font-size:11px;margin-top:3px}.cardioGoalTrack{height:7px;border-radius:99px;background:#e2ece4;overflow:hidden}.cardioGoalTrack i{display:block;height:100%;border-radius:inherit;background:#2b8a69}.cardioUnclassified{margin:10px 0;padding:9px 10px;border-radius:10px;background:#fff8e8;color:#765620;font-size:.82rem;line-height:1.5}.cardioIntensity{display:grid;gap:5px;margin:10px 0}.cardioIntensity label{font-size:.86rem;color:#576d64}.cardioIntensity select{min-height:42px}.cardioIntensity small{font-size:.72rem;color:#6a8176;line-height:1.45}
+
+/* Keep progress data prominent and its explanations compact. */
+.pg-layout .pg-head h2,.pg-review h2{font-size:1.55rem;line-height:1.3}
+.pg-caption,.pg-note,.pg-grow span,.pg-time span,.pg-entry p,.pg-set>span{font-size:.66rem;line-height:1.45}
+.pg-blank h3{font-size:1.2rem}
+.pg-blank p{font-size:.9rem}
+.pg-time{font-size:.92rem}
+.pg-set{font-size:.96rem}
+.pg-summary,.pg-cardio{font-size:.92rem}
+.pg-bar{font-size:.92rem}
+.pg-reading strong{font-size:2rem}
+.pg-reading small,.pg-reading>span{font-size:.68rem}
+.pg-form label{font-size:.96rem}
+.pg-error{font-size:.72rem}
+.pg-metric>span{font-size:.68rem}
+.pg-metric strong{font-size:1.72rem}
+.pg-metric small{font-size:.64rem}
+.pg-week-head h3{font-size:1.02rem}
+.pg-week-col>b{font-size:.72rem}
+.pg-week-col small{font-size:.64rem}
+.pg-best b{font-size:.96rem}
+.pg-best span small{font-size:.68rem}
+.pg-best>strong{font-size:1.2rem}
+.pg-best>strong small{font-size:.64rem}
+.pg-exercise-metrics b{font-size:1.42rem}
+.pg-exercise-metrics span{font-size:.68rem}
+.nutritionDayNav b{font-size:.8rem}
+.nutritionMetric .split>span{font-size:.76rem}
+.nutritionMetric b{font-size:.9rem}
+.nutritionMetric small{font-size:.64rem}
+.nutri-row b{font-size:.82rem}
+.nutri-row small{font-size:.64rem}
+.nutri-row strong{font-size:.76rem}
+.nutritionForm label{font-size:.78rem}
+.nutritionPreview{font-size:.78rem}
+.rmLauncher h2{font-size:1.55rem}
+.rmLauncher p{font-size:.7rem}
+.rmFormGroup h3{font-size:1.18rem}
+.rmFormGroup label{font-size:.78rem}
+.rmResultGrid span{font-size:.64rem}
+.rmResultGrid strong{font-size:1.35rem}
+.rmResultGrid small{font-size:.62rem}
+.rmSubhead{font-size:1.04rem}
+.rmTableRow{font-size:.78rem}
+.rmTableHead{font-size:.66rem}
+.rmEmpty{font-size:.7rem}
+.evidenceRuleBody{font-size:.72rem}
+.evidenceStatus{font-size:.62rem}
+.plannerRules{font-size:.68rem}
+.plannerWarnings{font-size:.74rem}
+.progressHint>b{font-size:.74rem}
+.progressHint>span{font-size:.7rem}
+.progressHint>small{font-size:.62rem}
+.suggestionLabel{font-size:.66rem}
+.cardioGoalMetrics b{font-size:1.22rem}
+.cardioGoalMetrics span{font-size:.62rem}
+.cardioUnclassified{font-size:.7rem}
+.cardioIntensity label{font-size:.74rem}
+.cardioIntensity small{font-size:.62rem}
+
+@media(max-width:560px){
+  .pg-layout .pg-head h2,.pg-review h2{font-size:1.4rem}
+  .pg-caption,.pg-note,.pg-grow span,.pg-time span,.pg-entry p,.pg-set>span{font-size:.6rem}
+  .pg-blank h3{font-size:1.1rem}
+  .pg-blank p{font-size:.82rem}
+  .pg-time{font-size:.82rem}
+  .pg-set{font-size:.88rem}
+  .pg-summary,.pg-cardio{font-size:.82rem}
+  .pg-bar{font-size:.82rem}
+  .pg-reading strong{font-size:1.78rem}
+  .pg-reading small,.pg-reading>span{font-size:.62rem}
+  .pg-form label{font-size:.86rem}
+  .pg-metric>span{font-size:.62rem}
+  .pg-metric strong{font-size:1.48rem}
+  .pg-metric small{font-size:.6rem}
+  .pg-week-head h3{font-size:.94rem}
+  .pg-week-col>b{font-size:.66rem}
+  .pg-week-col small{font-size:.6rem}
+  .pg-best b{font-size:.88rem}
+  .pg-best span small{font-size:.62rem}
+  .pg-best>strong{font-size:1.08rem}
+  .pg-best>strong small{font-size:.6rem}
+  .pg-exercise-metrics b{font-size:1.25rem}
+  .pg-exercise-metrics span{font-size:.62rem}
+  .nutritionDayNav b{font-size:.72rem}
+  .nutritionMetric .split>span{font-size:.7rem}
+  .nutritionMetric b{font-size:.82rem}
+  .nutritionMetric small{font-size:.6rem}
+  .nutri-row b{font-size:.76rem}
+  .nutri-row small{font-size:.6rem}
+  .nutri-row strong{font-size:.7rem}
+  .nutritionForm label{font-size:.74rem}
+  .nutritionPreview{font-size:.72rem}
+  .rmLauncher h2{font-size:1.4rem}
+  .rmLauncher p{font-size:.66rem}
+  .rmFormGroup h3{font-size:1.08rem}
+  .rmFormGroup label{font-size:.74rem}
+  .rmResultGrid span{font-size:.6rem}
+  .rmResultGrid strong{font-size:1.22rem}
+  .rmResultGrid small{font-size:.58rem}
+  .rmSubhead{font-size:.96rem}
+  .rmTableRow{font-size:.72rem}
+  .rmTableHead{font-size:.6rem}
+  .rmEmpty{font-size:.66rem}
+}
