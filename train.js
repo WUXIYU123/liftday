@@ -1,17 +1,33 @@
 
+function moveLabelMarkup(m,compact=false){
+  return (m.labels||[]).map(key=>{
+    const meta=window.MOVE_LABEL_META?.[key];
+    return meta?`<span class="moveLabel ${meta.className}" title="${esc(meta.title)}">${esc(meta.label)}</span>`:'';
+  }).join('');
+}
+function moveLabelFilter(value){
+  return ({'热门动作':'popular','基础动作':'foundational','新手/商业健身房':'beginnerGym'})[value]||'';
+}
 function library(){
   const lib=screen==='moves',arr=lib?MOVES:KNOWLEDGE;
-  const tags=['全部','已收藏',...new Set(arr.map(m=>lib?m.muscle:m.category))];
+  const tags=lib?['全部','已收藏','热门动作','基础动作','新手/商业健身房',...new Set(arr.map(m=>m.muscle))]:['全部','已收藏',...new Set(arr.map(m=>m.category))];
   app.innerHTML=heading(lib?'动作库':'知识库',`<span class="muted">${lib?arr.length+' 个动作':arr.length+' 篇问答'}</span>`)+
-    `<div class="search">${ic('search')}<input type="search" id="query" aria-label="搜索" placeholder="${lib?'搜索动作、器械、肌群或英文名':'搜索训练、营养与恢复问题'}" value="${esc(query)}"></div>
+    `<div class="search">${ic('search')}<input type="search" id="query" aria-label="搜索" placeholder="${lib?'搜索动作、器械、肌群、标签或英文名':'搜索训练、营养与恢复问题'}" value="${esc(query)}"></div>
     <div class="filters">${tags.map(t=>btn('filter:'+t,t,'pill',`aria-pressed="${t===filter}"`)).join('')}</div>
+    ${lib?`<div class="labelGuide"><span class="muted">动作标签</span><span class="moveLabel popular">热门动作</span><span class="moveLabel foundational">基础动作</span><span class="moveLabel beginner-gym">新手/商业健身房</span><span class="caption">热门来自主流健身 App 训练记录；其余按动作模式和健身房使用场景归类。</span></div>`:''}
     <div id="results" class="cards ${lib?'movement':''}"></div>`;
   updateResults()
 }
 function updateResults(){
   const lib=screen==='moves',arr=lib?MOVES:KNOWLEDGE;
-  const found=arr.filter(x=>(filter==='全部'||filter==='已收藏'&&isFav(x.id)||filter===(lib?x.muscle:x.category))&&(lib?[x.name,x.en,x.equipment,x.muscle,x.cue]:[x.title,x.answer,x.detail,x.source,x.category]).join(' ').toLowerCase().includes(query.trim().toLowerCase()));
-  $('#results').innerHTML=found.map(x=>`<div class="panel item">${fav(x.id)}${lib?btn('detail:'+x.id,`<div class="picture">${pose(x.id,1)}</div><div class="cardbody"><span class="eyebrow">${x.muscle} · ${x.level}</span><h3>${x.name}</h3><span class="muted">${x.equipment}${db.skills[x.id]?' · '+esc(db.skills[x.id]):''}</span></div>`,'movecard'):btn('read:'+x.id,`<span class="eyebrow">${x.category}</span><h3>${esc(x.title)}</h3><p class="clamp">${esc(x.answer)}</p><span class="by">${ic('badge-check',16)} ${esc(x.source)}</span>`,'textcard')}</div>`).join('')||`<div class="empty">${ic('search',30)}<p>${filter==='已收藏'&&!query?'点书签即可收藏到这里。':'没有找到相关内容，试试其他关键词。'}</p>${btn('clear','查看全部','linkbtn')}</div>`;
+  const labelFilter=lib&&moveLabelFilter(filter);
+  const found=arr.filter(x=>{
+    const matchesFilter=filter==='全部'||filter==='已收藏'&&isFav(x.id)||labelFilter&&x.labels?.includes(labelFilter)||filter===(lib?x.muscle:x.category);
+    const labelText=lib?(x.labels||[]).map(key=>window.MOVE_LABEL_META?.[key]?.label||'').join(' '):'';
+    const text=(lib?[x.name,x.en,x.equipment,x.muscle,x.cue,labelText]:[x.title,x.answer,x.detail,x.source,x.category]).join(' ').toLowerCase();
+    return matchesFilter&&text.includes(query.trim().toLowerCase());
+  });
+  $('#results').innerHTML=found.map(x=>`<div class="panel item">${fav(x.id)}${lib?btn('detail:'+x.id,`<div class="picture">${pose(x.id,1)}</div><div class="cardbody"><span class="eyebrow">${x.muscle} · ${x.level}</span><h3>${x.name}</h3><div class="moveLabels">${moveLabelMarkup(x,true)}</div><span class="muted">${x.equipment}${db.skills[x.id]?' · '+esc(db.skills[x.id]):''}</span></div>`,'movecard'):btn('read:'+x.id,`<span class="eyebrow">${x.category}</span><h3>${esc(x.title)}</h3><p class="clamp">${esc(x.answer)}</p><span class="by">${ic('badge-check',16)} ${esc(x.source)}</span>`,'textcard')}</div>`).join('')||`<div class="empty">${ic('search',30)}<p>${filter==='已收藏'&&!query?'点书签即可收藏到这里。':'没有找到相关内容，试试其他关键词。'}</p>${btn('clear','查看全部','linkbtn')}</div>`;
 }
 function foodCalcMarkup(k){
   if(!k?.nutrientsPer100g)return '';
@@ -47,7 +63,7 @@ function detail(id){
   const m=move(id);inspectId=id;
   const video=m.video?.url?`<div class="exerciseVideo">${videoStatus(m)}<video controls muted playsinline preload="metadata" ${m.posterUrl?`poster="${esc(m.posterUrl)}"`:m.slug?`poster="${esc(`./assets/exercises/${m.slug}.webp`)}"`:''} src="${esc(m.video.url)}"></video><p class="caption">动作循环演示（无声）· Workout Free Videos · CC0-1.0。视频已随应用同源托管，不进入离线缓存。</p>${m.videoSearchUrl?`<a class="secondary full videoLink" href="${esc(m.videoSearchUrl)}" target="_blank" rel="noopener noreferrer">去 B 站找中文教学</a>`:''}</div>`:
     `<div class="videoMissing">${videoStatus(m)}${m.mainlandVideo?`<b>已找到 B 站外部教学链接</b><p>这是中国大陆 B 站的外部中文教学页，未下载到应用内。播放受设备网络、地区和视频状态影响，请打开后核对动作名称、器械型号和姿势。</p><a class="secondary full videoLink externalVideoLink" href="${esc(m.mainlandVideo.url)}" target="_blank" rel="noopener noreferrer">打开 B 站：${esc(m.mainlandVideo.title)}</a>`:`<b>暂无已核验的内置视频</b><p>这张动作卡暂未找到与动作、器械和姿势完全一致的短片。打开 B 站搜索结果后，请核对动作名称、器械型号和教练演示。</p>`}<a class="secondary full videoLink" href="${esc(m.videoSearchUrl||'https://search.bilibili.com/all?keyword='+encodeURIComponent(m.name+' 标准动作 教学'))}" target="_blank" rel="noopener noreferrer">去 B 站搜索更多教学</a></div>`;
-  modal(m.name,`<div class="split"><div><div class="eyebrow">${esc(m.en)}</div><p class="muted">${m.muscle} · ${m.equipment} · ${m.level}</p></div>${fav(id)}</div>${instruction(m)}${video}
+  modal(m.name,`<div class="split"><div><div class="eyebrow">${esc(m.en)}</div><p class="muted">${m.muscle} · ${m.equipment} · ${m.level}</p><div class="moveLabels detailLabels">${moveLabelMarkup(m)}</div></div>${fav(id)}</div>${instruction(m)}${video}
   <div class="caption">动作示意，具体机型请以现场铭牌和厂家说明为准。</div>
   <div class="answer">${esc(m.cue)}</div>
   <article><h3>准备与调节</h3><p>${esc(m.setup)}</p><h3>${m.techniqueCues?'动作提示':'动作分解'}</h3>
