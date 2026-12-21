@@ -22,6 +22,15 @@
 
 标签用于动作库筛选、动作卡片和详情页提示。动作可同时属于多个标签；补充动作资料如果没有明确的精编标签，不强行贴标签。
 
+## 标签资料来源
+
+- [ACSM Worldwide Survey of Fitness Trends](https://acsm.org/education-resources/trending-topics-resources/acsm-fitness-trends/)：用于确认传统力量训练仍是主流训练类型；该报告不提供单个动作排行榜。
+- [StrengthLog · Most Popular Exercises](https://www.strengthlog.com/most-popular-exercises/)：基于大量用户训练记录的动作热度排序。
+- [Boostcamp · State of Lifting 2025](https://www.boostcamp.app/state-of-lifting-2025)：基于训练记录的动作和肌群使用情况。
+- [Fitbod · 2025 State of Strength](https://fitbod.me/blog/fitbod-2025-state-of-strength-report/)：用于交叉核对哑铃、背部和手臂动作的使用热度。
+- [BurnFit · Top 10 Popular Workouts by Country](https://burnfit.io/en/blog-en/top-10-popular-workouts-by-country-from-burnfit-users/)：用于观察不同地区和器械训练偏好；不把中国台湾数据等同于中国大陆总体数据。
+- [JEFIT · Most Often Selected Exercises](https://www.jefit.com/blog/here-are-the-most-often-selected-exercises-for-jefit)：作为另一套主流健身 App 的交叉参考。
+
 ## 严格同动作视频
 
 | 动作 | 本地素材 slug | 核对结论 |

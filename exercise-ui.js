@@ -40,7 +40,7 @@
   };
   const popularMoves = new Set(['dbpress','pulldown','squat','hinge','shoulder','row','raise','extension','legpress','biceps','triceps','dbrow','curl','press','fly']);
   const foundationalMoves = new Set(['press','dbpress','pushup','pulldown','row','dbrow','squat','goblet','legpress','shoulder','hinge','bridge','plank','deadbug']);
-  const beginnerGymMoves = new Set(['press','pulldown','row','legpress','curl','extension','shoulder','fly','triceps','treadmill','bike','pushup','goblet','biceps','raise']);
+  const beginnerGymMoves = new Set(['press','pulldown','row','legpress','curl','extension','shoulder','fly','triceps','treadmill','bike','pushup','squat','goblet','biceps','raise','bridge']);
   const moveLabels = id => [
     popularMoves.has(id) ? 'popular' : null,
     foundationalMoves.has(id) ? 'foundational' : null,
