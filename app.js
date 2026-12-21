@@ -186,7 +186,11 @@ function templateDelete(id){
 function templateConfirmDelete(id){
   const index=db.templates.findIndex(x=>x.id===id);if(index<0)return;db.templates.splice(index,1);if(db.activeTemplate===id)db.activeTemplate=null;if(templateEditingId===id)templateEditingId='';save();choosePlan();toast('已删除训练模板');
 }
-function guide(){modal('课程依据',`<p>${esc(PLAN_GUIDE.text)}</p><p>组数、次数和时长是可调整的模板，包含换器械与休息的预计时间。调整动作后，实际用时会有变化。</p>${[PLAN_GUIDE,...PLAN_GUIDE.references].map(link).join('')}`)}
+function guide(){
+  const sources=(PLAN_GUIDE.evidenceSources||[]).map(id=>window.EVIDENCE_SOURCE_BY_ID?.[id]).filter(Boolean);
+  const evidence=sources.length?`<h3>本地证据注册表</h3><ul>${sources.map(source=>`<li>${esc(source.title)} · ${esc(source.year)}</li>`).join('')}</ul>`:'';
+  modal('课程依据',`<p>${esc(PLAN_GUIDE.text)}</p><p>组数、次数和时长是可调整的模板，包含换器械与休息的预计时间。调整动作后，实际用时会有变化。</p>${evidence}${[PLAN_GUIDE,...PLAN_GUIDE.references].map(link).join('')}`)
+}
 function chooseMoves(mode,index){
   const cur=mode==='swap'?activeStep():editor?.[index];
   let moves=mode==='swap'?move(cur.id).alts.map(move).filter(Boolean):MOVES;

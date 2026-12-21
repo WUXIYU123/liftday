@@ -16,6 +16,7 @@
     text: '供健康成年人参考。时长含调节器械、试做和休息。先用轻负荷熟悉动作，姿势不稳就减重或减次，有疼痛就停止。组次和休息可调整，无需练到力竭。',
     source: 'ACSM · 健康成年人抗阻训练指南解读（2026）',
     url: 'https://acsm.org/resistance-training-guidelines-update-2026/',
+    evidenceSources: ['ACSM_GUIDELINES_12E', 'NSCA_ESSENTIALS_5E', 'ACSM_RT_2026'],
     references: [
       { source: '美国心脏协会 · 热身与整理', url: 'https://www.heart.org/en/healthy-living/exercise-and-physical-activity/fitness-basics/warm-up-cool-down' },
       { source: '美国 CDC · 用说话测试判断有氧强度', url: 'https://www.cdc.gov/physical-activity-basics/measuring/index.html' },
