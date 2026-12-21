@@ -40,12 +40,13 @@ function instruction(m){
 function videoStatus(m){
   if(m.videoStatus==='strict-match')return '<span class="videoBadge verified">严格同动作视频</span>';
   if(m.videoStatus==='local-source')return '<span class="videoBadge verified">内置动作视频</span>';
+  if(m.videoStatus==='mainland-external')return '<span class="videoBadge external">B站中文教学（外部）</span>';
   return '<span class="videoBadge search">暂无内置视频 · B 站中文搜索</span>';
 }
 function detail(id){
   const m=move(id);inspectId=id;
   const video=m.video?.url?`<div class="exerciseVideo">${videoStatus(m)}<video controls muted playsinline preload="metadata" ${m.posterUrl?`poster="${esc(m.posterUrl)}"`:m.slug?`poster="${esc(`./assets/exercises/${m.slug}.webp`)}"`:''} src="${esc(m.video.url)}"></video><p class="caption">动作循环演示（无声）· Workout Free Videos · CC0-1.0。视频已随应用同源托管，不进入离线缓存。</p>${m.videoSearchUrl?`<a class="secondary full videoLink" href="${esc(m.videoSearchUrl)}" target="_blank" rel="noopener noreferrer">去 B 站找中文教学</a>`:''}</div>`:
-    `<div class="videoMissing">${videoStatus(m)}<b>暂无已核验的内置视频</b><p>这张动作卡暂未找到与动作、器械和姿势完全一致的短片。打开 B 站搜索结果后，请核对动作名称、器械型号和教练演示。</p><a class="secondary full videoLink" href="${esc(m.videoSearchUrl||'https://search.bilibili.com/all?keyword='+encodeURIComponent(m.name+' 标准动作 教学'))}" target="_blank" rel="noopener noreferrer">去 B 站找中文教学</a></div>`;
+    `<div class="videoMissing">${videoStatus(m)}${m.mainlandVideo?`<b>已找到 B 站外部教学链接</b><p>这是中国大陆 B 站的外部中文教学页，未下载到应用内。播放受设备网络、地区和视频状态影响，请打开后核对动作名称、器械型号和姿势。</p><a class="secondary full videoLink externalVideoLink" href="${esc(m.mainlandVideo.url)}" target="_blank" rel="noopener noreferrer">打开 B 站：${esc(m.mainlandVideo.title)}</a>`:`<b>暂无已核验的内置视频</b><p>这张动作卡暂未找到与动作、器械和姿势完全一致的短片。打开 B 站搜索结果后，请核对动作名称、器械型号和教练演示。</p>`}<a class="secondary full videoLink" href="${esc(m.videoSearchUrl||'https://search.bilibili.com/all?keyword='+encodeURIComponent(m.name+' 标准动作 教学'))}" target="_blank" rel="noopener noreferrer">去 B 站搜索更多教学</a></div>`;
   modal(m.name,`<div class="split"><div><div class="eyebrow">${esc(m.en)}</div><p class="muted">${m.muscle} · ${m.equipment} · ${m.level}</p></div>${fav(id)}</div>${instruction(m)}${video}
   <div class="caption">动作示意，具体机型请以现场铭牌和厂家说明为准。</div>
   <div class="answer">${esc(m.cue)}</div>

@@ -20,6 +20,36 @@
     biceps:'站姿哑铃弯举', triceps:'绳索下压 三头肌', kickback:'俯身哑铃臂屈伸', hinge:'哑铃罗马尼亚硬拉',
     plank:'前臂平板支撑', treadmill:'跑步机 步行 安全 使用', bike:'直立健身车 座椅 调节 骑行'
   };
+  const mainlandVideo = {
+    pushup: { url:'https://www.bilibili.com/video/BV1pN4y157rD/', title:'跪姿俯卧撑｜动作要领与常见错误' },
+    dbrow: { url:'https://www.bilibili.com/video/BV1ij411H773/', title:'单臂哑铃划船｜平凳支撑与发力路线' },
+    legpress: { url:'https://www.bilibili.com/video/BV1E3ySYRE9G/', title:'腿举机 + 坐姿腿举机｜使用方法与动作要领' },
+    squat: { url:'https://www.bilibili.com/list/ml2981935083?bvid=BV1Ae4y1o7xv&oid=557732507', title:'徒手深蹲｜标准动作教学' },
+    shoulder: { url:'https://www.bilibili.com/video/BV15nRwYzEuv/', title:'坐姿推肩机｜器械调节与动作示范' },
+    fly: { url:'https://www.bilibili.com/video/BV1F3411i78u/', title:'绳索夹胸｜龙门架动作教学' },
+    biceps: { url:'https://www.bilibili.com/video/BV1Fp4y1d73D/', title:'哑铃弯举详解｜站姿动作教学' },
+    triceps: { url:'https://www.bilibili.com/video/BV1fjMyzZEt5/', title:'绳索下压｜肱三头肌动作教学' },
+    kickback: { url:'https://www.bilibili.com/video/BV1r441137t8/', title:'俯身哑铃臂屈伸｜动作示范与常见错误' },
+    hinge: { url:'https://www.bilibili.com/video/BV1u84y1q795/', title:'哑铃罗马尼亚硬拉｜动作要领' },
+    plank: { url:'https://www.bilibili.com/video/BV1mD4y1d7NF/', title:'前臂平板支撑｜标准姿势教学' }
+  };
+  const moveLabelMeta = {
+    popular: {label:'热门动作', className:'popular', title:'根据多种主流健身 App 的训练记录整理的高频动作'},
+    foundational: {label:'基础动作', className:'foundational', title:'覆盖推、拉、蹲、髋铰链或核心等基础动作模式'},
+    beginnerGym: {label:'新手/商业健身房', className:'beginner-gym', title:'器械入口清晰，适合常见商业健身房和入门训练'}
+  };
+  const popularMoves = new Set(['dbpress','pulldown','squat','hinge','shoulder','row','raise','extension','legpress','biceps','triceps','dbrow','curl','press','fly']);
+  const foundationalMoves = new Set(['press','dbpress','pushup','pulldown','row','dbrow','squat','goblet','legpress','shoulder','hinge','bridge','plank','deadbug']);
+  const beginnerGymMoves = new Set(['press','pulldown','row','legpress','curl','extension','shoulder','fly','triceps','treadmill','bike','pushup','goblet','biceps','raise']);
+  const moveLabels = id => [
+    popularMoves.has(id) ? 'popular' : null,
+    foundationalMoves.has(id) ? 'foundational' : null,
+    beginnerGymMoves.has(id) ? 'beginnerGym' : null
+  ].filter(Boolean);
+  window.MOVE_LABEL_META = moveLabelMeta;
+  window.MOVE_LABEL_KEYS = {popular:'热门动作', foundational:'基础动作', beginnerGym:'新手/商业健身房'};
+  window.moveLabels = moveLabels;
+
   const muscleZh = {
     chest:'胸部', back:'背部', shoulders:'肩部', biceps:'手臂', triceps:'手臂', forearms:'前臂', forearm:'前臂',
     quadriceps:'大腿前侧', quads:'大腿前侧', hamstrings:'大腿后侧', glutes:'臀部', calves:'小腿', abs:'核心', obliques:'侧腹',
@@ -56,6 +86,7 @@
     url: 'https://github.com/namnq/workout-free-videos',
     video: x.video ? {...x.video, url: `./assets/exercises/${x.slug}.mp4`, sourceCommit: SOURCE_COMMIT, sourceKind: 'cc0-local'} : null,
     videoStatus: x.video ? 'local-source' : 'search-only',
+    labels: [],
     videoSearchUrl: bilibiliSearch(x.nameZh || x.name),
     license: 'CC0-1.0'
   }));
@@ -68,6 +99,11 @@
       m.videoStatus = 'strict-match';
     }
     if(!m.videoStatus)m.videoStatus=m.video?'local-source':'search-only';
+    if(!m.video && mainlandVideo[m.id]){
+      m.mainlandVideo = {...mainlandVideo[m.id], checkedAt:'2026-12-21', sourceKind:'bilibili-external'};
+      m.videoStatus = 'mainland-external';
+    }
+    m.labels = moveLabels(m.id);
     const query = mainlandSearch[m.id] || m.name;
     m.videoSearchUrl = bilibiliSearch(query);
   });

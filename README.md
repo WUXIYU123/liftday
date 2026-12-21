@@ -23,9 +23,9 @@
 ## 内容
 
 - 器械入门、全身力量、力量与有氧、上肢推拉各有 30、45、60 分钟版。时长是包含准备及换站的估计。
-- 146 个去重后的动作：25 个应用内精编动作，加上 121 个来自 Workout Free Videos 的独立 CC0-1.0 动作资料；重复名称收拢到精编卡片，并保留旧记录 ID 的兼容映射。精编动作含离线示意图、器械调节、动作分解、常见错误和参考链接；补充动作含中文提示、器械标签、肌群、同名实拍封面和本地同源无声循环视频。10 个精编动作也接入严格同动作视频；其余精编动作提供 B 站中文教学搜索入口，并明确标记为未逐条审核。视频不进入离线缓存。
+- 146 个去重后的动作：25 个应用内精编动作，加上 121 个来自 Workout Free Videos 的独立 CC0-1.0 动作资料；重复名称收拢到精编卡片，并保留旧记录 ID 的兼容映射。精编动作含离线示意图、器械调节、动作分解、常见错误和参考链接；补充动作含中文提示、器械标签、肌群、同名实拍封面和本地同源无声循环视频。10 个精编动作接入严格同动作视频，11 个动作提供已逐条整理的 B 站中文教学外部链接，4 个动作保留 B 站中文搜索入口。外部链接明确标注为「B站中文教学（外部）」，不冒充内置视频，也不进入离线缓存。
 - 自定义训练模板支持新建、命名、应用、编辑、复制和删除；跟练可快速复制上一组，并为每组选择记录 RPE（可选）。进度页统计近 4 周训练、完成组数、负重容量和计划达成率，并展示最近 6 周组数趋势及估算 1RM。负重容量只按有重量和次数的组计算。
-- 模板编辑器会显示主要训练部位，并提示正式组过多、超级组动作数量或组数不一致、单一肌群组数过高等情况。动作详情会明确标记严格同动作视频、内置动作视频或 B 站中文搜索入口。
+- 模板编辑器会显示主要训练部位，并提示正式组过多、超级组动作数量或组数不一致、单一肌群组数过高等情况。动作详情会明确标记严格同动作视频、内置动作视频、B站中文教学（外部）或 B 站中文搜索入口。
 - 高频精编动作的封面、器械和视频状态已整理到[内容审核清单](CONTENT-AUDIT.md)，搜索结果不会被计为已审核视频。
 - 331 张训练与健康知识卡：36 张应用内精编问答、171 张本地 PubMed 摘要核对的研究速读、124 张食物营养参考。进入知识库时才加载补充卡片，研究卡保留 PMID、作者、期刊、年份和原文链接；食物卡基于 USDA FoodData Central SR Legacy 2018，示例份量和每 100 克数据分开标注。进度页的饮食记录复用这份本地食物参考，按克数计算热量、蛋白质、碳水、脂肪、纤维和钠。资料为通用科普，不能替代个体化医疗或营养建议。
 
@@ -37,5 +37,5 @@ GitHub Pages 从 main 分支根目录部署。每次发版请更改 `sw.js` 的�
 
 ## 素材
 
-动作图示为自绘 SVG；121 张补充动作封面和无声循环视频来自 [Workout Free Videos](https://github.com/namnq/workout-free-videos)，固定来源提交为 `723c84faac2cb6e09c3d3efda4e2b64753c3bd29`，项目声明为 [CC0 1.0](https://creativecommons.org/public-domain/cc0/)。视频当前随站点同源托管，仅在动作详情加载，不进入离线缓存。中文教学使用 B 站搜索入口，不把搜索结果计为已审核视频；正式商业部署建议迁移视频到自己控制的对象存储。研究卡的元数据来自本地 PubMed/EURO PMC 查询结果；食物营养卡来自 [USDA FoodData Central](https://fdc.nal.usda.gov/)，数据年份为 2018，核对日期显示在卡片内。界面图标使用 [Lucide](https://lucide.dev/) 并保留[许可声明](assets/lucide-LICENSE.txt)。封面源自 [Unsplash](https://unsplash.com/license)，包括[综合训练](https://images.unsplash.com/photo-1541534741688-6078c6bfb5c5)、[器械区](https://images.unsplash.com/photo-1534438327276-14e5300c3a48)、[力量](https://images.unsplash.com/photo-1517836357463-d25dfeac3438)、[上肢](https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e)和[每日一读](https://images.unsplash.com/photo-1583454110551-21f2fa2afe61)。
+动作图示为自绘 SVG；121 张补充动作封面和无声循环视频来自 [Workout Free Videos](https://github.com/namnq/workout-free-videos)，固定来源提交为 `723c84faac2cb6e09c3d3efda4e2b64753c3bd29`，项目声明为 [CC0 1.0](https://creativecommons.org/public-domain/cc0/)。视频当前随站点同源托管，仅在动作详情加载，不进入离线缓存。中文教学优先提供已整理的 B 站外部链接，暂未找到具体页面的动作才使用搜索入口；外部页面不下载到应用，不把搜索结果计为已审核视频；正式商业部署建议迁移自有或获授权的视频到自己控制的对象存储。研究卡的元数据来自本地 PubMed/EURO PMC 查询结果；食物营养卡来自 [USDA FoodData Central](https://fdc.nal.usda.gov/)，数据年份为 2018，核对日期显示在卡片内。界面图标使用 [Lucide](https://lucide.dev/) 并保留[许可声明](assets/lucide-LICENSE.txt)。封面源自 [Unsplash](https://unsplash.com/license)，包括[综合训练](https://images.unsplash.com/photo-1541534741688-6078c6bfb5c5)、[器械区](https://images.unsplash.com/photo-1534438327276-14e5300c3a48)、[力量](https://images.unsplash.com/photo-1517836357463-d25dfeac3438)、[上肢](https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e)和[每日一读](https://images.unsplash.com/photo-1583454110551-21f2fa2afe61)。
 
