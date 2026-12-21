@@ -41,7 +41,7 @@
       'https://www.puregym.com/exercises/back/rows/barbell-bent-over-row/', 'gym-exercise-guide',
       '杠铃俯身划船的髋折叠、躯干稳定和受控回程参考；不把约45°写成唯一姿势'),
     bret: ref('BRET_HIP_THRUST', 'Bret Contreras · How to Hip Thrust',
-      'https://bretcontreras.com/how-to-hip-thrust/', 'specialist-technique-guide',
+      'https://bretcontreras.com/hipthrust/', 'specialist-technique-guide',
       '杠铃臀推的凳位、负重放置和动作组织参考；仍需按器材与个人体型调整'),
     concept2: ref('CONCEPT2_ROWING_TECHNIQUE', 'Concept2 · Rowing Technique',
       'https://www.concept2.com/training/rowing-technique', 'manufacturer-technique-guide',
