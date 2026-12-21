@@ -16,21 +16,30 @@ function moveLabelMarkup(m,compact=false){
 function moveLabelFilter(value){
   return ({'热门动作':'popular','基础动作':'foundational','新手/商业健身房':'beginnerGym'})[value]||'';
 }
+function contentReviewFilter(value){
+  return ({'教学已核对':'curated-checked','结构化草案':'curated-draft-unverified','待精编':'source-mapped-unverified'})[value]||'';
+}
 function library(){
   const lib=screen==='moves',arr=lib?MOVES:KNOWLEDGE;
-  const tags=lib?['全部','已收藏','热门动作','基础动作','新手/商业健身房',...new Set(arr.map(m=>m.primaryMuscleLabel||m.muscle))]:['全部','已收藏',...new Set(arr.map(m=>m.category))];
+  const tags=lib?['全部','已收藏','教学已核对','结构化草案','待精编','热门动作','基础动作','新手/商业健身房',...new Set(arr.map(m=>m.primaryMuscleLabel||m.muscle))]:['全部','已收藏',...new Set(arr.map(m=>m.category))];
+  const contentCounts=lib?{
+    checked:arr.filter(m=>m.contentAudit?.reviewStatus==='curated-checked').length,
+    draft:arr.filter(m=>m.contentAudit?.reviewStatus==='curated-draft-unverified').length,
+    pending:arr.filter(m=>m.contentAudit?.reviewStatus==='source-mapped-unverified').length
+  }:null;
   app.innerHTML=heading(lib?'动作库':'知识库',`<span class="muted">${lib?arr.length+' 个动作':arr.length+' 篇问答'}</span>`)+
     `<div class="search">${ic('search')}<input type="search" id="query" aria-label="搜索" placeholder="${lib?'搜索动作、器械、肌群、标签或英文名':'搜索训练、营养与恢复问题'}" value="${esc(query)}"></div>
     <div class="filters">${tags.map(t=>btn('filter:'+t,t,'pill',`aria-pressed="${t===filter}"`)).join('')}</div>
-    ${lib?`<div class="labelGuide"><span class="muted">动作标签</span><span class="moveLabel popular">热门动作</span><span class="moveLabel foundational">基础动作</span><span class="moveLabel beginner-gym">新手/商业健身房</span><span class="caption">热门来自主流健身 App 训练记录；其余按动作模式和健身房使用场景归类。</span></div>`:''}
+    ${lib?`<div class="labelGuide"><span class="muted">教学进度</span><span class="contentProgress">已核对 ${contentCounts.checked} · 结构化草案 ${contentCounts.draft} · 待精编 ${contentCounts.pending}</span><span class="caption">草案已补动作专属字段并标注来源范围，仍待逐项人工复核；筛选项可查看各状态。</span><span class="muted">动作标签</span><span class="moveLabel popular">热门动作</span><span class="moveLabel foundational">基础动作</span><span class="moveLabel beginner-gym">新手/商业健身房</span><span class="caption">热门来自主流健身 App 训练记录；其余按动作模式和健身房使用场景归类。</span></div>`:''}
     <div id="results" class="cards ${lib?'movement':''}"></div>`;
   updateResults()
 }
 function updateResults(){
   const lib=screen==='moves',arr=lib?MOVES:KNOWLEDGE;
   const labelFilter=lib&&moveLabelFilter(filter);
+  const reviewFilter=lib&&contentReviewFilter(filter);
   const found=arr.filter(x=>{
-    const matchesFilter=filter==='全部'||filter==='已收藏'&&isFav(x.id)||labelFilter&&x.labels?.includes(labelFilter)||filter===(lib?(x.primaryMuscleLabel||x.muscle):x.category);
+    const matchesFilter=filter==='全部'||filter==='已收藏'&&isFav(x.id)||reviewFilter&&x.contentAudit?.reviewStatus===reviewFilter||labelFilter&&x.labels?.includes(labelFilter)||filter===(lib?(x.primaryMuscleLabel||x.muscle):x.category);
     const labelText=lib?(x.labels||[]).map(key=>window.MOVE_LABEL_META?.[key]?.label||'').join(' '):'';
     const text=(lib?[x.name,x.en,x.equipment,x.primaryMuscleLabel||x.muscle,x.cue,labelText]:[x.title,x.answer,x.detail,x.source,x.category]).join(' ').toLowerCase();
     return matchesFilter&&text.includes(query.trim().toLowerCase());
@@ -63,6 +72,7 @@ function instruction(m){
 }
 function videoStatus(m){
   if(m.videoStatus==='strict-match')return '<span class="videoBadge verified">严格同动作视频</span>';
+  if(m.videoStatus==='licensed-local')return '<span class="videoBadge verified">授权同动作视频</span>';
   if(m.videoStatus==='local-source')return '<span class="videoBadge verified">内置动作视频</span>';
   if(m.videoStatus==='source-mismatch')return '<span class="videoBadge pending">来源素材不匹配 · 已停用</span>';
   if(m.videoStatus==='mainland-external')return '<span class="videoBadge external">B站中文教学（外部）</span>';
@@ -71,6 +81,7 @@ function videoStatus(m){
 function contentAuditStatus(m){
   const a=m.contentAudit;if(!a)return '';
   if(a.reviewStatus==='curated-checked')return `<div class="contentAudit verifiedAudit"><span class="auditBadge verified">内容已核对</span><span>核对日期 ${esc(a.checkedAt)}</span></div>`;
+  if(a.reviewStatus==='curated-draft-unverified')return `<div class="contentAudit pendingAudit"><span class="auditBadge pending">结构化教学草案 · 待复核</span><span>已补动作专属设置、口令、行程和错误修正；来源范围见下方，仍待逐项人工核验 · ${esc(a.checkedAt)}</span></div>`;
   const mediaNote=a.coverStatus==='source-mismatch'?'；封面和视频因来源错配已停用':'；配套素材仍可通过反馈入口报告错配';
   return `<div class="contentAudit pendingAudit"><span class="auditBadge pending">待人工核验</span><span>动作名、器械、部位和原始提示已映射，尚未逐项人工校核${mediaNote} · ${esc(a.checkedAt)}</span></div>`;
 }
@@ -89,9 +100,10 @@ function educationMarkup(m){
   const fits=e.individualFit||[];
   const safety=e.safety||{};
   const evidence=e.evidence||[];
-  const level=e.contentLevel==='curated'?'精编教学摘要':'来源字段整理 · 待逐项人工复核';
+  const level=e.contentLevel==='curated'?'精编教学摘要 · 已核对':e.contentLevel==='curated-draft'?'结构化教学草案 · 待复核':'来源字段整理 · 待逐项人工复核';
   return `<section class="educationPanel">
-    <div class="educationHeader"><h3>动作要点</h3><span class="educationLevel">${esc(level)}</span></div>
+    <div class="educationHeader"><h3>动作要点</h3><span class="educationLevel ${e.contentLevel==='curated-draft'?'draft':''}">${esc(level)}</span></div>
+    ${e.reviewNote?`<p class="educationScopeNote">${esc(e.reviewNote)}</p>`:''}
     <div class="educationBlock"><b>准备与检查</b><ul>${educationList([
       ['器械调节',p.equipmentAdjustments],['身体位置',p.bodyPosition],['握法/站距',p.gripOrStance],['开始前',p.startCheck]
     ].filter(([,text])=>text), ([label,text])=>`${label}：${text}`)}</ul></div>
@@ -142,7 +154,8 @@ function copyFeedback(id){
 }
 function detail(id){
   const m=move(id);inspectId=id;
-  const video=m.video?.url?`<div class="exerciseVideo">${videoStatus(m)}<video controls muted playsinline preload="metadata" ${m.posterUrl?`poster="${esc(m.posterUrl)}"`:m.slug?`poster="${esc(`./assets/exercises/${m.slug}.webp`)}"`:''} src="${esc(m.video.url)}"></video><p class="caption">动作循环演示（无声）· Workout Free Videos · CC0-1.0。视频已随应用同源托管，不进入离线缓存。</p>${m.videoSearchUrl?`<a class="secondary full videoLink" href="${esc(m.videoSearchUrl)}" target="_blank" rel="noopener noreferrer">去 B 站找中文教学</a>`:''}</div>`:
+  const videoSourceNote=m.video?.sourceKind==='licensed-local' ? `动作演示（无声）· ${esc(m.video.sourceName||'授权来源')} · ${esc(m.video.license||'授权素材')}。来源页：<a href="${esc(m.video.sourceUrl||'#')}" target="_blank" rel="noopener noreferrer">查看来源</a>。视频已随应用同源托管，不进入离线缓存。` : '动作循环演示（无声）· Workout Free Videos · CC0-1.0。视频已随应用同源托管，不进入离线缓存。';
+  const video=m.video?.url?`<div class="exerciseVideo">${videoStatus(m)}<video controls muted playsinline preload="metadata" ${m.posterUrl?`poster="${esc(m.posterUrl)}"`:m.slug?`poster="${esc(`./assets/exercises/${m.slug}.webp`)}"`:''} src="${esc(m.video.url)}"></video><p class="caption">${videoSourceNote}</p>${m.videoSearchUrl?`<a class="secondary full videoLink" href="${esc(m.videoSearchUrl)}" target="_blank" rel="noopener noreferrer">去 B 站找中文教学</a>`:''}</div>`:
     `<div class="videoMissing">${videoStatus(m)}${m.videoStatus==='source-mismatch'?`<b>原来源素材与动作不匹配，已暂时停用</b><p>该条目的视频或首帧未演示动作名称所描述的器械/设置。已移除素材展示，等待真正匹配的来源。</p>`:m.mainlandVideo?`<b>已找到 B 站外部教学链接</b><p>这是中国大陆 B 站的外部中文教学页，未下载到应用内。播放受设备网络、地区和视频状态影响，请打开后核对动作名称、器械型号和姿势。</p><a class="secondary full videoLink externalVideoLink" href="${esc(m.mainlandVideo.url)}" target="_blank" rel="noopener noreferrer">打开 B 站：${esc(m.mainlandVideo.title)}</a>`:`<b>暂无已核验的内置视频</b><p>这张动作卡暂未找到与动作、器械和姿势完全一致的短片。打开 B 站搜索结果后，请核对动作名称、器械型号和教练演示。</p>`}<a class="secondary full videoLink" href="${esc(m.videoSearchUrl||'https://search.bilibili.com/all?keyword='+encodeURIComponent(m.name+' 标准动作 教学'))}" target="_blank" rel="noopener noreferrer">去 B 站搜索更多教学</a></div>`;
   modal(m.name,`<div class="split"><div><div class="eyebrow">${esc(m.en)}</div><p class="muted">${m.equipment} · ${m.level}</p>${muscleDetailMarkup(m)}<div class="moveLabels detailLabels">${moveLabelMarkup(m)}</div></div>${fav(id)}</div>${instruction(m)}${video}
   <div class="caption">动作示意，具体机型请以现场铭牌和厂家说明为准。</div>
@@ -174,27 +187,55 @@ function groupRestAfter(s,pos){
 }
 const activeStep=()=>db.session?.steps[current(db.session)];
 const previous=id=>db.history.flatMap(h=>h.logs.slice().reverse()).find(l=>l.id===id&&!l.skip);
-function progressionHint(m,st,last){
-  if(!last)return '';
-  const rpe=Number(last.rpe),loadedSet=Number.isFinite(last.kg)&&last.kg>0&&Number.isFinite(last.count)&&last.count>0;
-  const e1rm=loadedSet&&last.count<=30?last.kg*(1+last.count/30):0;
-  const estimate=e1rm?`，估算 1RM 约 ${Math.round(e1rm*10)/10} kg`:'';
-  if(rpe>=9)return `<p class="progressHint">上次完成 ${logLabel(last)}${estimate}。这组接近极限，今天先保持或适当减重，优先保证动作质量，不要因为完成目标次数就立刻加重。</p>`;
-  if(last.count<st.target)return `<p class="progressHint">上次完成 ${logLabel(last)}${estimate}。先把动作做稳，今天优先补足目标次数，不必急着加重。</p>`;
-  if(rpe&&rpe<=6)return `<p class="progressHint">上次完成 ${logLabel(last)}${estimate}。主观用力感较低且完成了目标，可以先保持动作标准；连续两次都满足条件后再小幅加重。</p>`;
-  if(last.count>=st.target&&last.kg!=null)return `<p class="progressHint">上次完成 ${logLabel(last)}${estimate}。今天动作稳定且还留有余力，可以先保持重量；连续两次完成目标后再小幅加重。</p>`;
-  return `<p class="progressHint">上次完成 ${logLabel(last)}${estimate}。先核对器械和设置，再按今天的状态决定是否保持。</p>`;
+function suggestionSessions(id){
+  return db.history.filter(session=>session.logs?.some(log=>!log.skip&&log.id===id)).slice(0,4).map(session=>({session,logs:session.logs.filter(log=>!log.skip&&log.id===id&&Number.isFinite(log.count))})).filter(item=>item.logs.length);
 }
+function currentWeekMuscleSets(muscle){
+  const start=new Date();start.setHours(0,0,0,0);start.setDate(start.getDate()-(start.getDay()+6)%7);
+  const end=new Date(start);end.setDate(end.getDate()+7);
+  return db.history.filter(session=>session.end>=+start&&session.end<+end).flatMap(session=>session.logs||[]).filter(log=>!log.skip&&move(log.id)?.muscle===muscle).length;
+}
+function decideProgressionSuggestion(history,target,sets,ruleValue,weekSets=0){
+  const latest=history?.[0];
+  if(!latest)return {kind:'保持',label:'保持当前计划',reason:'还没有足够的同动作记录，先熟悉动作和记录 RPE。',apply:false};
+  const complete=item=>item.logs.length>=Number(sets||1)&&item.logs.every(log=>log.count>=target);
+  const latestComplete=complete(latest),latestRpe=Math.max(...latest.logs.map(log=>Number(log.rpe)||0));
+  const allReady=(history||[]).slice(0,2).length>=2&&(history||[]).slice(0,2).every(item=>complete(item)&&Math.max(...item.logs.map(log=>Number(log.rpe)||0))<=Number(ruleValue?.maxRpeToConsiderIncrease||8));
+  const lastWeight=latest.logs.find(log=>Number.isFinite(log.kg)&&log.kg>0)?.kg;
+  const context=weekSets?'本周主肌群已记录 '+weekSets+' 组；这只是训练背景，不是硬性达标线。':'';
+  if(!latestComplete)return {kind:'先补足次数',label:'先补足目标次数',reason:'上次有组数未达到目标（'+latest.logs.map(log=>log.count).join('、')+' / '+target+'），先保持重量并把动作做稳。 '+context,apply:false};
+  if(latestRpe>=9)return {kind:'保持',label:'保持或适当减重',reason:'上次完成目标但最高 RPE 为 '+latestRpe+'，先保证动作质量，不急着加重。 '+context,apply:false};
+  if(allReady&&lastWeight){
+    const percent=Number(ruleValue?.maxIncreasePercent)||0.025,rounding=Number(ruleValue?.roundingKg)||0.5;
+    const delta=Math.max(rounding,Math.round(lastWeight*percent/rounding)*rounding),suggested=Math.round((lastWeight+delta)*100)/100;
+    return {kind:'考虑小幅加重',label:'填入 '+suggested+' kg',reason:'最近两次都完成目标次数，RPE 均不高于 '+(ruleValue?.maxRpeToConsiderIncrease||8)+'；可考虑增加约 '+delta+' kg。'+context,apply:true,kg:suggested};
+  }
+  return {kind:'保持',label:'保持当前重量',reason:'上次完成目标，但还没有连续两次满足加重条件；先保持并继续记录 RPE。 '+context,apply:false};
+}
+function progressionSuggestion(m,st){
+  const rule=window.evidenceRuleForAutomation?.('RT_PROGRESSION_RULE');
+  if(!rule)return null;
+  return decideProgressionSuggestion(suggestionSessions(m.id),Number(st.target)||0,Number(st.sets)||1,rule.value,currentWeekMuscleSets(m.muscle));
+}
+function progressionHint(m,st,last){
+  const suggestion=progressionSuggestion(m,st);
+  if(!suggestion)return '';
+  const estimate=Number.isFinite(last?.kg)&&Number.isFinite(last?.count)&&last.count>0&&last.count<=30?',估算 1RM 约 '+(Math.round(last.kg*(1+last.count/30)*10)/10)+' kg':'';
+  const source='依据：'+suggestion.kind+'；仅作保守建议，复核日期 '+(window.evidenceRule?.('RT_PROGRESSION_RULE')?.reviewDueAt||'—')+'。';
+  const action=suggestion.apply?btn('suggestion:apply:'+m.id+':'+suggestion.kg,suggestion.label,'secondary full'):'<span class="suggestionLabel">'+esc(suggestion.label)+'</span>';
+  return '<div class="progressHint"><b>训练调整建议 · '+esc(suggestion.kind)+'</b><span>'+esc(suggestion.reason+estimate)+'</span><small>'+esc(source)+'</small>'+action+'</div>';
+}
+window.LiftdayTrainingLogic={decideProgressionSuggestion};
 function initDraft(){
   const s=db.session,st=activeStep();s.timer=null;s.draft=null;
   if(!st)return;
   const last=s.logs.slice().reverse().find(l=>!l.skip&&l.id===st.id)||previous(st.id);
-  s.draft={kg:last?.kg??'',count:st.target,rpe:''};
+  s.draft={kg:last?.kg??'',count:st.target,rpe:'',cardioIntensity:last?.intensity||''};
 }
 let safetyPendingOne;
 function safetyScreen(one){
   safetyPendingOne=one||'';
-  modal('训练前安全自查',`<p class="muted">这只是开始训练前的自查提醒，不是医疗诊断或经过验证的医学筛查。课程按健康成年人设计；如你有慢性病、近期手术、妊娠或正在用药，请先按专业建议安排运动。</p>
+  modal('训练前安全自查',`<p class="muted">这只是开始训练前的自查提醒，不是医疗诊断或经过验证的医学筛查。课程按健康成年人设计；如你有慢性病、近期手术、妊娠或正在用药，请先按专业建议安排运动。</p><p class="muted"><a href="https://eparmedx.com/wp-content/uploads/2025/01/PARQPlus2025Fillable.pdf" target="_blank" rel="noopener noreferrer">查看官方 PAR-Q+ 2025 完整问卷</a>。App 不改写、不复刻官方问卷。</p>
   <label class="checkline"><input id="safety-risk-cardiac" type="checkbox"> 我目前或近期有胸痛、晕厥、异常气促，或曾被告知需要限制运动。</label>
   <label class="checkline"><input id="safety-risk-injury" type="checkbox"> 我有未评估的急性伤病、明显疼痛或器械相关不适。</label>
   <label class="checkline"><input id="safety-clear" type="checkbox"> 上述情况均不适用；训练中如出现不适，我会立即停止。</label>
@@ -252,7 +293,8 @@ function train(){
   ${timed(m)?`<div class="singleTimer">${t?`<strong id="cd">${clock(deltaFromTimer(t))}</strong>${btn('timerToggle',ic(t.end?'pause':'play',16)+(t.end?'暂停':'继续'),'secondary')}${btn('timerStop','结束计时','linkbtn')}`:btn('timer',ic('timer')+`开始计时`,'secondary full')}</div>`:''}
   <div class="entry">${loaded(m)?counter('kg',(m.id==='fly'?'单侧配重':m.unit)+'（kg）',s.draft.kg,0,1500,m.unit==='单只'?0.5:2.5):''}
   ${counter('count',['dbrow','kickback'].includes(m.id)?'每侧次数':'完成'+qty(m),s.draft.count,1,3600,1)}
-  ${!timed(m)?`<div class="rpeRow"><label for="rpe">本组用力感（RPE，可选）</label><select id="rpe"><option value="">未记录</option>${Array.from({length:10},(_,i)=>i+1).map(n=>`<option value="${n}" ${Number(s.draft.rpe)===n?'selected':''}>${n} · ${n<=3?'轻松':n<=5?'较轻':n<=7?'吃力但稳定':n<=9?'非常吃力':'极限'}</option>`).join('')}</select></div>`:''}
+   ${timed(m)?`<div class='cardioIntensity'><label for='cardio-intensity'>活动强度（可选）</label><select id='cardio-intensity'><option value=''>未分类</option><option value='moderate' ${s.draft.cardioIntensity==="moderate"?"selected":""}>中等强度</option><option value='vigorous' ${s.draft.cardioIntensity==="vigorous"?"selected":""}>高强度</option></select><small>未分类分钟会单独列出，不计入有氧目标折算。</small></div>`:''}
+   ${!timed(m)?`<div class='rpeRow'><label for='rpe'>本组用力感（RPE，可选）</label><select id='rpe'><option value=''>未记录</option>${Array.from({length:10},(_,i)=>i+1).map(n=>`<option value="${n}" ${Number(s.draft.rpe)===n?"selected":""}>${n} · ${n<=3?"轻松":n<=5?"较轻":n<=7?"吃力但稳定":n<=9?"非常吃力":"极限"}</option>`).join("")}</select></div>`:''}
   ${btn('copyLast',ic('copy',15)+'复制上组','secondary full copySet')}</div>
   ${btn('log',ic('check')+(recorded+1<st.sets&&st.rest?'记录本组并休息':pos===s.steps.length-1&&recorded+1===st.sets?'记录并完成':'记录本组'),'primary full mainrecord')}
   <div class="split minor">${btn('swap',ic('repeat-2',17)+'换动作','linkbtn')}${btn('skip','跳过此项','linkbtn')}</div>`;
@@ -262,7 +304,7 @@ function commit(skip){
   const s=db.session,st=activeStep();if(!st||s.hold||s.timer?.mode==='rest')return;
   const pos=current(s),m=move(st.id);
   if(!skip){for(const field of ['#kg','#count']){let el=$(field);if(el&&!el.reportValidity())return}}
-  s.logs.push({id:m.id,pos,skip,kg:!skip&&loaded(m)?$('#kg').valueAsNumber:null,count:skip?1:$('#count').valueAsNumber,rpe:!skip&&$('#rpe')?.value?Number($('#rpe').value):null,at:Date.now()});
+  s.logs.push({id:m.id,pos,skip,kg:!skip&&loaded(m)?$('#kg').valueAsNumber:null,count:skip?1:$('#count').valueAsNumber,rpe:!skip&&$('#rpe')?.value?Number($('#rpe').value):null,intensity:!skip&&timed(m)?($('#cardio-intensity')?.value||''):null,at:Date.now()});
   initDraft();if(!skip&&st.rest&&groupRestAfter(s,pos))s.timer={mode:'rest',end:Date.now()+st.rest*1000,left:0};
   save();train();window.scrollTo(0,0)
 }

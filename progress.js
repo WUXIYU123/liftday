@@ -20,6 +20,7 @@ const progE1RM=l=>{
   if(formula==='weight * (1 + reps / 30)')return l.kg*(1+l.count/30);
   return l.kg*(1+l.count/30);
 };
+window.LiftdayProgressLogic={e1rm:progE1RM,cardioEquivalent:(moderate,vigorous)=>Math.max(0,Number(moderate)||0)+Math.max(0,Number(vigorous)||0)*2};
 function progWeekStart(ts){
   const d=new Date(ts);d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d;
 }
@@ -107,7 +108,29 @@ function progMuscles(){
   <p class="pg-caption">每组只计入动作的主要训练部位。${referenceText}</p>`:
   `<p class="pg-note">本周还没有力量训练记录。完成后可查看各部位的组数分布。</p>`}
   ${!sorted.length&&referenceText?`<p class="pg-caption">${referenceText}</p>`:''}
-  ${minutes?`<div class="pg-cardio">${ic('activity',18)}步行与骑行合计 ${minutes} 分钟，含热身与整理。</div>`:''}</section>`;
+  ${minutes?`<div class="pg-cardio">${ic('activity',18)}已记录活动 ${minutes} 分钟；未分类分钟不会计入有氧目标折算。</div>`:''}</section>`;
+}
+function progActivity(){
+  const start=new Date();start.setHours(0,0,0,0);start.setDate(start.getDate()-(start.getDay()+6)%7);
+  const end=new Date(start);end.setDate(end.getDate()+7);
+  let moderate=0,vigorous=0,unclassified=0;
+  for(const session of db.history){
+    if(session.end<+start||session.end>=+end)continue;
+    for(const log of progDone(session)){
+      const m=move(log.id);if(!m||m.unit!=='分钟')continue;
+      const minutes=Math.max(0,Number(log.count)||0);
+      if(log.intensity==='moderate')moderate+=minutes;
+      else if(log.intensity==='vigorous')vigorous+=minutes;
+      else unclassified+=minutes;
+    }
+  }
+  const rule=window.evidenceRule?.('CARDIO_WEEKLY_REFERENCE'),value=rule?.value||{},equivalent=moderate+vigorous*(Number(value.vigorousToModerate)||2),minimum=Number(value.minimumModerateEquivalent)||150,percent=Math.min(100,Math.round(equivalent/minimum*100));
+  const status=equivalent>=minimum?'已达到参考下限':'逐步接近参考下限';
+  return '<section class="panel pg-box cardioGoal">'+progHeading('有氧与日常活动周目标','<span class="pg-caption">本周</span>')+
+    '<div class="cardioGoalMetrics"><div><b>'+moderate+'</b><span>中等强度分钟</span></div><div><b>'+vigorous+'</b><span>高强度分钟</span></div><div><b>'+equivalent+'</b><span>中等强度当量</span></div></div>'+
+    '<div class="cardioGoalTrack"><i style="width:'+percent+'%"></i></div><p class="pg-caption">'+status+'；按 1 分钟高强度约折算 2 分钟中等强度计算。</p>'+
+    (unclassified?'<div class="cardioUnclassified">未分类 '+unclassified+' 分钟：已单独保留，标注强度后才计入折算进度。</div>':'')+
+    '<p class="pg-caption">WHO 成人公共健康参考：每周 150–300 分钟中等强度，或 75–150 分钟高强度。它是群体层面的参考，不是每个人必须立刻达到的个人处方。'+(rule?.reviewDueAt?' 复核提醒 '+rule.reviewDueAt+'。':'')+'</p></section>';
 }
 function progExercise(){
   const ids=[...new Set(db.history.flatMap(s=>progDone(s).map(l=>l.id)))].filter(id=>move(id));
@@ -244,7 +267,7 @@ function nutritionDelete(id){
 }
 function historyView(){
   app.innerHTML=heading('训练进度',`${btn('prog:nutritionAdd',ic('plus',18)+'记饮食','linkbtn')}${btn('prog:measure',ic('scale',18)+'记身体数据','linkbtn')}`)+`<div class="pg-layout">
-  <div class="pg-main">${progOverview()}${progList()}${progExercise()}</div><div class="pg-side">${weekCard()}${progMuscles()}${progBody()}${nutritionCard()}</div></div>`;
+  <div class="pg-main">${progOverview()}${progList()}${progExercise()}</div><div class="pg-side">${weekCard()}${progMuscles()}${progActivity()}${progBody()}${nutritionCard()}</div></div>`;
 }
 function review(index,justFinished=false){
   const s=db.history[index];if(!s)return;

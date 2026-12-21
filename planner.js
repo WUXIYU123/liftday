@@ -4,7 +4,9 @@
   const clone=value=>JSON.parse(JSON.stringify(value));
   const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
   const rule=id=>window.evidenceRule?.(id)||null;
+  const automationRule=id=>window.evidenceRuleForAutomation?.(id)||null;
   const ruleValue=id=>rule(id)?.value||{};
+  const automationValue=id=>automationRule(id)?.value||{};
   const goalLabels={health:'一般健康',hypertrophy:'肌肥大',strength:'力量提升'};
   const experienceLabels={beginner:'入门',intermediate:'有训练经验'};
   const dayPatterns={2:['周一','周四'],3:['周一','周三','周六'],4:['周一','周二','周四','周六']};
@@ -42,13 +44,14 @@
 
   function generate(input={}){
     const normalized=normalizeInput(input);
-    const frequencyRule=rule('RT_FREQUENCY_MIN');
+    const frequencyRule=automationRule('RT_FREQUENCY_MIN');
     const volumeRule=rule('RT_WEEKLY_VOLUME_REFERENCE');
     const restRule=rule('RT_REST_INTERVAL_DEFAULT');
     const minFrequency=Number(frequencyRule?.value?.min)||2;
-    const volumeReference=Number(volumeRule?.value?.reference)||10;
-    const restMin=Number(restRule?.value?.min)||60;
-    const restMax=Number(restRule?.value?.max)||120;
+    // Guarded/candidate rules are shown as context only. Automatic plan generation uses product defaults.
+    const volumeReference=null;
+    const restMin=60;
+    const restMax=120;
     const warnings=[];
     if(normalized.requestedFrequency<minFrequency)warnings.push(`已按每周至少 ${minFrequency} 天抗阻训练的规则调整频率。`);
     if(normalized.goal==='hypertrophy'&&normalized.experience==='beginner')warnings.push('肌肥大目标从较低训练量开始，先观察动作质量、RPE 和恢复，再逐步增加组数。');
@@ -64,7 +67,7 @@
         steps:clone(variantFor(plan,normalized.minutes))
       };
     });
-    const rules=[frequencyRule,volumeRule,restRule].filter(Boolean).map(item=>({id:item.id,name:item.name,status:item.status}));
+    const rules=[frequencyRule,volumeRule,restRule].filter(Boolean).map(item=>({id:item.id,name:item.name,status:item.status,automation:item.automation,limitations:item.limitations,reviewDueAt:item.reviewDueAt}));
     return {
       version:1,
       createdAt:Date.now(),

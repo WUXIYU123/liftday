@@ -19,6 +19,36 @@
     deadbug: 'dead-bug'
   };
   window.CURATED_POSTERS = Object.fromEntries(Object.entries(strictCuratedVideo).map(([id, slug]) => [id, `./assets/exercises/${slug}.webp`]));
+  // These are independently licensed, exact-match recordings. Keep them
+  // separate from the CC0 slug map so the UI can show the correct source and
+  // rights notice for each file.
+  const licensedCurated = {
+    press: {
+      video: './assets/curated-licensed/cdc-press.mp4',
+      poster: './assets/curated-licensed/cdc-press.jpg',
+      sourceName: 'CDC · Muscle Strengthening at the Gym — Chest Press',
+      sourceUrl: 'https://www.cdc.gov/physicalactivity/videos/Chest_press_Ipod-Lg.mp4',
+      license: 'Public domain · U.S. federal government work'
+    },
+    legpress: {
+      video: './assets/curated-licensed/cdc-legpress.mp4',
+      poster: './assets/curated-licensed/cdc-legpress.jpg',
+      sourceName: 'CDC · Muscle Strengthening at the Gym — Seated Leg Press',
+      sourceUrl: 'https://www.cdc.gov/physicalactivity/videos/Seated_Leg_Press_and_Tip_Ipod-Lg.mp4',
+      license: 'Public domain · U.S. federal government work'
+    },
+    hinge: {
+      video: './assets/curated-licensed/dumbbell-romanian-deadlift-dvids.mp4',
+      poster: './assets/curated-licensed/dumbbell-romanian-deadlift-dvids.jpg',
+      sourceName: 'DVIDS · Dumbbell Romanian Deadlift',
+      sourceUrl: 'https://www.dvidshub.net/video/548459/dumbbell-romanian-deadlift',
+      license: 'Public domain · DVIDS page marked PUBLIC DOMAIN'
+    }
+  };
+  Object.entries(licensedCurated).forEach(([id, media]) => {
+    window.CURATED_POSTERS[id] = media.poster;
+  });
+  window.LICENSED_CURATED_MEDIA = licensedCurated;
   const mainlandSearch = {
     press:'坐姿推胸机', ilbph:'Hammer Strength IL-BPH 横握把 推胸', pushup:'跪姿俯卧撑', dbrow:'单臂哑铃划船 平凳支撑',
     legpress:'坐姿腿举机', squat:'徒手深蹲', shoulder:'坐姿推肩机', fly:'站姿绳索夹胸 龙门架',
@@ -52,17 +82,24 @@
     beginnerGymMoves.has(id) ? 'beginnerGym' : null
   ].filter(Boolean);
   const CONTENT_AUDIT_DATE = '2026-12-21';
-  const contentAudit = (m, supplemental = false) => ({
+  const contentAudit = (m, supplemental = false) => {
+    const teachingDraft = supplemental && m.education?.contentLevel === 'curated-draft';
+    return ({
     checkedAt: CONTENT_AUDIT_DATE,
-    reviewStatus: supplemental ? 'source-mapped-reviewed' : 'curated-checked',
-    coverStatus: supplemental ? (sourceMismatches.has(m.slug) ? 'source-mismatch' : 'source-slug') : (m.slug ? 'strict-match-poster' : 'needs-real-poster'),
+    reviewStatus: teachingDraft ? 'curated-draft-unverified' : supplemental ? 'source-mapped-unverified' : 'curated-checked',
+    coverStatus: supplemental ? (sourceMismatches.has(m.slug) ? 'source-mismatch' : 'source-slug') : ((m.slug || licensedCurated[m.id]) ? 'strict-match-poster' : 'needs-real-poster'),
     equipmentStatus: supplemental ? 'source-mapped' : 'curated-checked',
-    muscleStatus: supplemental ? 'source-mapped-reviewed' : 'curated-checked',
+    muscleStatus: teachingDraft ? 'curated-draft-unverified' : supplemental ? 'source-mapped-unverified' : 'curated-checked',
     primaryMuscle: m.primaryMuscleLabel || m.muscle,
     secondaryMuscles: m.secondaryMuscles || [],
-    sourceKind: supplemental ? (sourceMismatches.has(m.slug) ? 'source-mismatch-blocked' : 'workout-free-videos-cc0') : 'curated-reference',
-    manualReview: true
-  });
+    sourceKind: supplemental ? (sourceMismatches.has(m.slug) ? 'source-mismatch-blocked' : 'workout-free-videos-cc0') : (licensedCurated[m.id] ? 'licensed-curated-reference' : 'curated-reference'),
+    trainingPattern: m.trainingType || (m.unit === '分钟' ? '有氧' : m.unit === '秒' ? '计时控制' : '力量/阻力'),
+    equipmentVariant: m.equipment || '未标注',
+    confidence: supplemental ? 'medium' : (m.slug ? 'medium' : 'low'),
+    sourceLocations: [{sourceId: m.sourceId || ('MOVE_SOURCE_' + String(m.id || '').toUpperCase()), scope: '动作名称、器械、主/协同肌群和训练模式字段；不是肌电百分比结论'}],
+    requiresManualReview: supplemental
+    });
+  };
   window.CONTENT_AUDIT_DATE = CONTENT_AUDIT_DATE;
   window.MOVE_LABEL_META = moveLabelMeta;
   window.MOVE_LABEL_KEYS = {popular:'热门动作', foundational:'基础动作', beginnerGym:'新手/商业健身房'};
@@ -107,7 +144,10 @@
     'bench-t-spine-mobilization':{primary:'胸椎',secondary:['背部','肩部'],trainingType:'活动度'}, 'quadruped-extension-rotation':{primary:'胸椎',secondary:['上背部'],trainingType:'活动度'}, 'foam-rolling-thoracic-spine':{primary:'胸椎',secondary:['上背部'],trainingType:'放松'},
     'cradle-walk':{primary:'髋部',secondary:['臀部'],trainingType:'活动度'}, 'cradle-walk-to-forward-lunge':{primary:'髋部/腿部',secondary:['臀部','大腿前侧'],trainingType:'活动度'}, 'foam-rolling-hip-flexor':{primary:'髋屈肌',secondary:['大腿前侧'],trainingType:'放松'}, 'hip-flexor-lacrosse-ball':{primary:'髋屈肌',secondary:[],trainingType:'放松'}
   };
-  const supplementalEducation = x => ({
+  const supplementalEducation = x => {
+    const specificDraft = window.MOVE_CONTENT?.['ex-' + x.slug];
+    if (specificDraft) return specificDraft;
+    return ({
     version: 1,
     contentLevel: 'source-mapped',
     preparation: {
@@ -138,7 +178,8 @@
       checkedAt: CONTENT_AUDIT_DATE
     }],
     checkedAt: CONTENT_AUDIT_DATE
-  });
+    });
+  };
   window.EXTRA_MOVES = (window.EXTRA_EXERCISES || []).map(x => {
     const correction = exerciseCorrections[x.slug] || {};
     return {
@@ -180,6 +221,13 @@
       m.posterUrl = `./assets/exercises/${slug}.webp`;
       m.video = {url:`./assets/exercises/${slug}.mp4`, posterUrl:m.posterUrl, sourcePath:`media/video/${slug}.mp4`, sourceCommit:SOURCE_COMMIT, sourceKind:'cc0-local'};
       m.videoStatus = 'strict-match';
+    }
+    const licensed = licensedCurated[m.id];
+    if(licensed){
+      m.posterUrl = licensed.poster;
+      m.video = {url:licensed.video, posterUrl:licensed.poster, sourceUrl:licensed.sourceUrl, sourceName:licensed.sourceName, license:licensed.license, sourceKind:'licensed-local'};
+      m.videoStatus = 'licensed-local';
+      m.mediaLicense = licensed.license;
     }
     if(!m.videoStatus)m.videoStatus=m.video?'local-source':'search-only';
     if(!m.video && mainlandVideo[m.id]){

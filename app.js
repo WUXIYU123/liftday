@@ -246,12 +246,21 @@ function templateDelete(id){
 function templateConfirmDelete(id){
   const index=db.templates.findIndex(x=>x.id===id);if(index<0)return;db.templates.splice(index,1);if(db.activeTemplate===id)db.activeTemplate=null;if(templateEditingId===id)templateEditingId='';save();choosePlan();toast('已删除训练模板');
 }
+function evidenceRuleCard(rule){
+  const statusLabel={ready:'可用',guarded:'谨慎使用',candidate:'候选/待复核',heuristic:'产品启发式',needs_review:'待复核'}[rule.status]||rule.status;
+  const sourceText=(rule.sourceLocations||[]).map(item=>{
+    const source=window.EVIDENCE_SOURCE_BY_ID?.[item.sourceId];
+    return source?`<li><b>${esc(source.title)}</b> · ${esc(item.locator||'')}</li>`:'';
+  }).join('');
+  const auto=rule.automation?.eligible===true?'可用于限定的自动建议':'只展示依据与边界';
+  return `<details class="evidenceRuleCard"><summary><b>${esc(rule.name)}</b><span class="evidenceStatus ${esc(rule.status)}">${statusLabel}</span></summary><div class="evidenceRuleBody"><p><b>适用人群：</b>${esc(rule.population)}</p><p><b>用途：</b>${esc(rule.goal)}</p><p><b>自动化：</b>${auto}。${rule.automation?.requiresUserConfirmation?'需要用户确认后才应用。':''}</p><p><b>限制：</b>${esc(rule.limitations||rule.notes||'')}</p><p><b>功能影响：</b>${esc((rule.featuresAffected||[]).join('；'))}</p><p><b>复核：</b>${esc(rule.reviewedAt||'—')}；下次提醒 ${esc(rule.reviewDueAt||'—')}</p>${sourceText?`<div><b>来源定位：</b><ul>${sourceText}</ul></div>`:''}</div></details>`;
+}
 function guide(){
   const sources=(PLAN_GUIDE.evidenceSources||[]).map(id=>window.EVIDENCE_SOURCE_BY_ID?.[id]).filter(Boolean);
-  const evidence=sources.length?`<h3>本地证据注册表</h3><ul>${sources.map(source=>`<li>${esc(source.title)} · ${esc(source.year)}</li>`).join('')}</ul>`:'';
   const rules=(PLAN_GUIDE.evidenceRules||[]).map(id=>window.evidenceRule?.(id)).filter(Boolean);
-  const ruleText=rules.length?`<h3>本地参数规则</h3><ul>${rules.map(rule=>`<li>${esc(rule.name)} · ${esc(rule.status)}</li>`).join('')}</ul>`:'';
-  modal('课程依据',`<p>${esc(PLAN_GUIDE.text)}</p><p>组数、次数和时长是可调整的模板，包含换器械与休息的预计时间。调整动作后，实际用时会有变化。</p>${evidence}${ruleText}${[PLAN_GUIDE,...PLAN_GUIDE.references].map(link).join('')}`)
+  const allRules=(window.EVIDENCE_RULES||[]).filter(rule=>['training','hypertrophy','assessment','activity','implementation'].includes(rule.module));
+  const evidence=sources.length?`<h3>课程主要来源</h3><ul>${sources.map(source=>`<li>${esc(source.title)} · ${esc(source.year)}</li>`).join('')}</ul>`:'';
+  modal('课程依据',`<p>${esc(PLAN_GUIDE.text)}</p><p>建议会标明适用人群、来源定位、证据状态、限制条件和复核日期。只有标记为“可用于限定的自动建议”的规则会被计算逻辑读取；谨慎或待复核规则只用于解释边界。</p>${evidence}<h3>规则索引</h3><div class="evidenceRuleList">${allRules.map(evidenceRuleCard).join('')}</div>${[PLAN_GUIDE,...PLAN_GUIDE.references].map(link).join('')}`)
 }
 function chooseMoves(mode,index){
   const cur=mode==='swap'?activeStep():editor?.[index];
@@ -261,7 +270,7 @@ function chooseMoves(mode,index){
 function newItem(id,base){
   const m=move(id),like=base&&qty(move(base.id))===qty(m);
   const phase=like?base.phase:m.unit==='分钟'?'有氧':'力量';
-  const restRule=window.evidenceRule?.('RT_REST_INTERVAL_DEFAULT')?.value||{};
+  const restRule=window.evidenceRuleForAutomation?.('RT_REST_INTERVAL_DEFAULT')?.value||{};
   const minRest=Number(restRule.min),maxRest=Number(restRule.max);
   const defaultRest=Number.isFinite(minRest)&&Number.isFinite(maxRest)?Math.round((minRest+maxRest)/2):90;
   return {id,sets:like?base.sets:timed(m)?1:2,target:like?base.target:m.unit==='秒'?20:m.unit==='分钟'?5:10,rest:like?base.rest:timed(m)?0:defaultRest,phase,setType:like?stepType(base):phase==='力量'?'working':phase==='有氧'?'cardio':phase==='热身'?'warmup':'cooldown',group:like?stepGroup(base):'',note:m.cue}
@@ -311,7 +320,7 @@ function settings(){
     <div class="rule"></div><h3>备份与恢复</h3><p>记录仅保存在当前浏览器或已安装的 App 中。换设备、清理网站数据、删除图标或从浏览器切到桌面版前请导出备份。备份包含你的个人记录，请妥善保管。</p>
     ${btn('export',ic('download',18)+'导出 JSON 备份','primary full')}${btn('import',ic('upload',18)+'从备份恢复','secondary full')}
     <div class="rule"></div><h3>内容与安全</h3><p>课程供健康成年人参考。图示为简化动作，请先核对器械型号与现场说明。若有伤病或拿不准动作，请咨询专业人员。如感到胸痛、头晕或其他不适，请立即停止训练并按需就医。</p><div class="safetyStatus"><span>${esc(safetyText)}</span>${btn('safety:reset','重新自查','linkbtn')}</div>
-    ${btn('guide','课程依据与参考资料','linkbtn')}<p class="caption">动作库含 146 个去重动作，其中 121 个 CC0-1.0 补充动作完成来源映射；118 个显示同名真人首帧，3 个已确认错配的封面和视频停用并显示待补状态。15 个精编动作也因缺少严格匹配真人素材而显示“真人封面待补”，不再用近似动画冒充。视频只在动作详情中加载，不进入离线缓存。知识库含研究速读和 USDA SR Legacy 2018 食物参考，进度页还可以记录每日饮食并按热量、蛋白质、碳水和脂肪目标查看当天汇总。营养数据仅作通用参考，不是医疗或个体化处方。</p><p class="caption">动作封面优先使用与动作视频同一 slug 的真人首帧；已抽查发现错配时会停用素材。界面图标采用 Lucide。外部参考资料需联网查看。</p><p class="caption">应用会在联网时检查更新，新版可在这里立即切换。</p>${btn(waitingUpdate?'applyUpdate':'checkUpdate',ic(waitingUpdate?'download':'refresh-cw',16)+(waitingUpdate?'立即更新':'检查更新'),'secondary full','id="updateAction"')}`)
+    ${btn('guide','课程依据与参考资料','linkbtn')}<p class="caption">动作库含 146 个去重动作，其中 121 个 CC0-1.0 补充动作完成来源映射；118 个显示同名真人首帧，3 个已确认错配的封面和视频停用并显示待补状态。13 个精编动作已接入严格匹配真人素材，剩余 12 个精编动作仍显示“真人封面待补”，不使用近似动画冒充。视频只在动作详情中加载，不进入离线缓存。知识库含研究速读和 USDA SR Legacy 2018 食物参考，进度页还可以记录每日饮食并按热量、蛋白质、碳水和脂肪目标查看当天汇总。营养数据仅作通用参考，不是医疗或个体化处方。</p><p class="caption">动作封面优先使用与动作视频同一来源的真人首帧；已抽查发现错配时会停用素材。界面图标采用 Lucide。外部参考资料需联网查看。</p><p class="caption">应用会在联网时检查更新，新版可在这里立即切换。</p>${btn(waitingUpdate?'applyUpdate':'checkUpdate',ic(waitingUpdate?'download':'refresh-cw',16)+(waitingUpdate?'立即更新':'检查更新'),'secondary full','id="updateAction"')}`)
 }
 function cacheText(){return waitingUpdate?'新版本已下载，点击“立即更新”即可切换':offlineReady?'离线内容已就绪':'离线内容尚未就绪，请保持联网'}
 function showCache(){
@@ -362,6 +371,7 @@ function updateDraft(input){
     if(value===''||(input.validity.valid&&Number.isInteger(selected)&&selected>=1&&selected<=10)){db.session.draft.rpe=value===''?'':selected;save()}
     return;
   }
+  if(id==='cardio-intensity'){if(['','moderate','vigorous'].includes(value)){db.session.draft.cardioIntensity=value;save()}return;}
   if(id==='kg'&&value==='')db.session.draft.kg='';
   else if(input.validity.valid&&Number.isFinite(n))db.session.draft[id]=n;
   else return;
@@ -383,6 +393,13 @@ function togglePause(s){
   if(!s.hold){s.hold=Date.now();if(s.timer){s.timer.autoResume=!!s.timer.end;freeze(s.timer)}}
   else{s.paused+=Math.max(0,Date.now()-s.hold);s.hold=null;if(s.timer?.autoResume){s.timer.end=Date.now()+s.timer.left;s.timer.autoResume=false}}
   save();train()
+}
+function applySuggestion(moveId,kg){
+  const st=activeStep(),m=st&&move(st.id);
+  const value=Number(kg);
+  if(!st||!m||m.id!==moveId||!Number.isFinite(value)||value<=0)return toast('建议已失效，请重新查看当前动作');
+  if(!db.session?.draft)return;
+  db.session.draft.kg=value;save();train();toast('已将建议重量填入当前组，请确认后再记录');
 }
 function act(button){
   const [a,b,c,d]=button.dataset.a.split(':'),s=db.session;
@@ -477,6 +494,7 @@ function act(button){
     case 'log':return commit(false);
     case 'finish':return askEnd();
     case 'effort':s.feel=b;button.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===button));save();return;
+    case 'suggestion':if(b==='apply')return applySuggestion(c,d);return;
     case 'saveSession':return finish();
     case 'discard':return modal('放弃本次训练？',`<p>本次未保存的训练记录将被清除。之前的历史记录不会改变。</p>${btn('confirmDiscard','确认放弃','secondary red full')}${btn('close','继续跟练','primary full')}`);
     case 'confirmDiscard':db.session=null;save();return go('home');

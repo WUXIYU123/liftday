@@ -1,7 +1,7 @@
 // Each variant contains independent, editable steps. An exercise may reappear
 // in a different phase (e.g. cycling at a steady pace and then cooling down).
 (() => {
-  const ruleValue=id=>window.evidenceRule?.(id)?.value||{};
+  const ruleValue=id=>window.evidenceRuleForAutomation?.(id)?.value||{};
   const frequencyRule=ruleValue('RT_FREQUENCY_MIN');
   const volumeRule=ruleValue('RT_WEEKLY_VOLUME_REFERENCE');
   const restRule=ruleValue('RT_REST_INTERVAL_DEFAULT');
