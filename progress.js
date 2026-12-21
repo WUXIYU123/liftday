@@ -219,7 +219,9 @@ function updateNutritionPreview(){
 }
 function nutritionTargetModal(){
   const target=nutritionState().targets;
-  modal('设置每日营养目标',`<div class="nutritionForm"><p class="pg-caption">目标用于对照记录，不是医疗或个体化营养处方。可以只填写你关心的项目。</p>${[['kcal','热量','千卡',20000],['protein','蛋白质','克',1000],['carbs','碳水','克',2000],['fat','脂肪','克',1000]].map(([field,label,unit,max])=>`<label>${label}（${unit}）<input id="nutrition-target-${field}" type="number" min="0" max="${max}" step="1" value="${target[field]||''}" placeholder="选填"></label>`).join('')}<p class="pg-error" id="nutrition-error"></p>${btn('prog:nutritionTargetSave','保存目标','primary full')}${btn('close','取消','secondary full')}</div>`,true);
+  const proteinRule=window.evidenceRule?.('PROTEIN_DAILY'),latest=db.measurements.slice().sort((a,b)=>b.date-a.date).find(row=>Number.isFinite(row.kg)&&row.kg>0);
+  const proteinHint=proteinRule&&latest?(()=>{const min=latest.kg*Number(proteinRule.value?.min),max=latest.kg*Number(proteinRule.value?.max);const minText=Math.round(min*10)/10,maxText=Math.round(max*10)/10;return `<p class="pg-caption">蛋白质参考：最近体重 ${latest.kg} kg × ${proteinRule.value.min}–${proteinRule.value.max} g/kg/天 ≈ ${minText}–${maxText} g/天。此范围来自 ISSN 立场声明，仅作一般参考；如有疾病、用药或特殊饮食需求，请按专业建议调整。</p>`})():'<p class="pg-caption">记录体重后，这里会显示基于体重的蛋白质参考范围。目标用于对照记录，不是医疗或个体化营养处方。</p>';
+  modal('设置每日营养目标',`<div class="nutritionForm">${proteinHint}${[['kcal','热量','千卡',20000],['protein','蛋白质','克',1000],['carbs','碳水','克',2000],['fat','脂肪','克',1000]].map(([field,label,unit,max])=>`<label>${label}（${unit}）<input id="nutrition-target-${field}" type="number" min="0" max="${max}" step="1" value="${target[field]||''}" placeholder="选填"></label>`).join('')}<p class="pg-error" id="nutrition-error"></p>${btn('prog:nutritionTargetSave','保存目标','primary full')}${btn('close','取消','secondary full')}</div>`,true);
 }
 function nutritionSave(){
   const day=$('#nutrition-day'),meal=$('#nutrition-meal'),food=$('#nutrition-food'),grams=$('#nutrition-grams'),error=$('#nutrition-error');

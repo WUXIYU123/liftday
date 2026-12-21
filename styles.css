@@ -65,3 +65,5 @@ input,select{border:1px solid #d6e1d9;min-height:44px;width:100%;border-radius:1
 
 .moveLabels{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0 9px;min-height:0}.moveLabel{display:inline-flex;align-items:center;width:max-content;max-width:100%;padding:3px 8px;border-radius:999px;font-size:.72rem;font-weight:650;line-height:1.35;white-space:nowrap}.moveLabel.popular{background:#fff0d3;color:#805b1d}.moveLabel.foundational{background:#e2f3e8;color:#176044}.moveLabel.beginner-gym{background:#e4efff;color:#28547b}.labelGuide{display:flex;align-items:center;flex-wrap:wrap;gap:7px 9px;margin:-5px 0 16px;padding:10px 12px;border:1px solid var(--line);border-radius:13px;background:#fbfdfb}.labelGuide .caption{flex:1 1 100%;margin:0}.detailLabels{margin-top:8px}.detailLabels .moveLabel{font-size:.76rem}
 @media(max-width:560px){.moveLabel{font-size:.68rem;padding:3px 6px}.labelGuide{gap:6px;margin-top:-3px}.labelGuide .caption{font-size:.76rem}}
+.homeLabels{margin:4px 0 0;gap:4px}.homeLabels .moveLabel{font-size:.68rem;padding:2px 6px}
+@media(max-width:560px){.homeLabels .moveLabel{font-size:.62rem;padding:2px 5px}}

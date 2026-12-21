@@ -277,6 +277,25 @@
     "notes": "当前用于产品提示；增加幅度和触发次数还需通过使用数据校准。"
   },
   {
+    "id": "APP_TEMPLATE_GUARDS",
+    "module": "implementation",
+    "name": "训练模板检查提示阈值",
+    "value": {
+      "maxFormalSetsPerSession": 30,
+      "maxSetsPerMusclePerSession": 12,
+      "unit": "working_sets"
+    },
+    "population": "健康成人训练模板",
+    "goal": "提示可能过长或恢复压力偏高的模板",
+    "evidenceLevel": "implementation_rule",
+    "confidence": "low",
+    "status": "heuristic",
+    "sources": [
+      "APP_HEURISTIC"
+    ],
+    "notes": "这是产品内的软提示阈值，不是医学禁忌或训练处方上限；后续应结合实际使用数据校准。"
+  },
+  {
     "id": "RT_E1RM_EPLEY",
     "module": "training",
     "name": "估算 1RM",
