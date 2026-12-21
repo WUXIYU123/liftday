@@ -14,7 +14,12 @@ const progBodyFields={kg:['体重','kg'],waist:['腰围','cm']};
 const progStrengthLog=(session,log)=>session.steps?.[log.pos]?.phase==='力量'&&session.steps?.[log.pos]?.setType!=='warmup';
 const progLoadedSet=l=>Number.isFinite(l?.kg)&&l.kg>0&&Number.isFinite(l?.count)&&l.count>0;
 const progVolume=l=>progLoadedSet(l)?l.kg*l.count:0;
-const progE1RM=l=>progLoadedSet(l)&&l.count<=30?l.kg*(1+l.count/30):0;
+const progE1RM=l=>{
+  if(!progLoadedSet(l)||l.count>30)return 0;
+  const formula=window.evidenceRule?.('RT_E1RM_EPLEY')?.value?.formula;
+  if(formula==='weight * (1 + reps / 30)')return l.kg*(1+l.count/30);
+  return l.kg*(1+l.count/30);
+};
 function progWeekStart(ts){
   const d=new Date(ts);d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d;
 }
