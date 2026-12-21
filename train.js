@@ -18,7 +18,7 @@ function moveLabelFilter(value){
 }
 function library(){
   const lib=screen==='moves',arr=lib?MOVES:KNOWLEDGE;
-  const tags=lib?['全部','已收藏','热门动作','基础动作','新手/商业健身房',...new Set(arr.map(m=>m.muscle))]:['全部','已收藏',...new Set(arr.map(m=>m.category))];
+  const tags=lib?['全部','已收藏','热门动作','基础动作','新手/商业健身房',...new Set(arr.map(m=>m.primaryMuscleLabel||m.muscle))]:['全部','已收藏',...new Set(arr.map(m=>m.category))];
   app.innerHTML=heading(lib?'动作库':'知识库',`<span class="muted">${lib?arr.length+' 个动作':arr.length+' 篇问答'}</span>`)+
     `<div class="search">${ic('search')}<input type="search" id="query" aria-label="搜索" placeholder="${lib?'搜索动作、器械、肌群、标签或英文名':'搜索训练、营养与恢复问题'}" value="${esc(query)}"></div>
     <div class="filters">${tags.map(t=>btn('filter:'+t,t,'pill',`aria-pressed="${t===filter}"`)).join('')}</div>
@@ -30,9 +30,9 @@ function updateResults(){
   const lib=screen==='moves',arr=lib?MOVES:KNOWLEDGE;
   const labelFilter=lib&&moveLabelFilter(filter);
   const found=arr.filter(x=>{
-    const matchesFilter=filter==='全部'||filter==='已收藏'&&isFav(x.id)||labelFilter&&x.labels?.includes(labelFilter)||filter===(lib?x.muscle:x.category);
+    const matchesFilter=filter==='全部'||filter==='已收藏'&&isFav(x.id)||labelFilter&&x.labels?.includes(labelFilter)||filter===(lib?(x.primaryMuscleLabel||x.muscle):x.category);
     const labelText=lib?(x.labels||[]).map(key=>window.MOVE_LABEL_META?.[key]?.label||'').join(' '):'';
-    const text=(lib?[x.name,x.en,x.equipment,x.muscle,x.cue,labelText]:[x.title,x.answer,x.detail,x.source,x.category]).join(' ').toLowerCase();
+    const text=(lib?[x.name,x.en,x.equipment,x.primaryMuscleLabel||x.muscle,x.cue,labelText]:[x.title,x.answer,x.detail,x.source,x.category]).join(' ').toLowerCase();
     return matchesFilter&&text.includes(query.trim().toLowerCase());
   });
   $('#results').innerHTML=found.map(x=>`<div class="panel item">${fav(x.id)}${lib?btn('detail:'+x.id,`<div class="picture">${pose(x.id,1)}</div><div class="cardbody"><span class="eyebrow">${esc(x.primaryMuscleLabel||x.muscle)} · ${x.level}</span><h3>${x.name}</h3><div class="moveLabels">${moveLabelMarkup(x,true)}</div><span class="muted">${x.equipment}${db.skills[x.id]?' · '+esc(db.skills[x.id]):''}</span></div>`,'movecard'):btn('read:'+x.id,`<span class="eyebrow">${x.category}</span><h3>${esc(x.title)}</h3><p class="clamp">${esc(x.answer)}</p><span class="by">${ic('badge-check',16)} ${esc(x.source)}</span>`,'textcard')}</div>`).join('')||`<div class="empty">${ic('search',30)}<p>${filter==='已收藏'&&!query?'点书签即可收藏到这里。':'没有找到相关内容，试试其他关键词。'}</p>${btn('clear','查看全部','linkbtn')}</div>`;
@@ -71,8 +71,8 @@ function videoStatus(m){
 function contentAuditStatus(m){
   const a=m.contentAudit;if(!a)return '';
   if(a.reviewStatus==='curated-checked')return `<div class="contentAudit verifiedAudit"><span class="auditBadge verified">内容已核对</span><span>核对日期 ${esc(a.checkedAt)}</span></div>`;
-  if(a.coverStatus==='source-mismatch')return `<div class="contentAudit pendingAudit"><span class="auditBadge pending">来源素材错配</span><span>封面和视频已停用，等待匹配素材 · ${esc(a.checkedAt)}</span></div>`;
-  return `<div class="contentAudit pendingAudit"><span class="auditBadge pending">训练部位已核对</span><span>器械与训练部位已逐项整理；封面/视频使用同名来源，仍可反馈媒体错配 · ${esc(a.checkedAt)}</span></div>`;
+  const mediaNote=a.coverStatus==='source-mismatch'?'；封面和视频因来源错配已停用':'；配套素材仍可通过反馈入口报告错配';
+  return `<div class="contentAudit pendingAudit"><span class="auditBadge pending">待人工核验</span><span>动作名、器械、部位和原始提示已映射，尚未逐项人工校核${mediaNote} · ${esc(a.checkedAt)}</span></div>`;
 }
 function educationList(items, mapper){
   return (items || []).map(item => `<li>${esc(mapper(item))}</li>`).join('');
